@@ -1,6 +1,11 @@
 package com.collective404.budget.validation;
 
+import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.model.Budget;
+import com.collective404.budget.store.BudgetDataStore;
+
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 import com.collective404.budget.dto.PurchaseRequest;
 
@@ -76,4 +81,32 @@ public final class InputValidator {
                 && amount.compareTo(BigDecimal.ZERO) > 0
                 && amount.scale() <= 2;
     }
+
+    /**
+     * Checks that the given purchase request's budget is owned by the
+     * purchase request's client.
+     *
+     * @param purchaseRequest the purchase request to be checked
+     * @return true if
+     */
+/*    public static boolean clientOwnsBudget(PurchaseRequest purchaseRequest){
+        String budgetID = purchaseRequest.getBudgetId();
+        String clientID = purchaseRequest.getClientId();
+        String budgetClient = getBudgetById(budgetID).getClientId();
+        if(budgetID.equals(budgetClient)){
+            return true;
+        }
+        return false;
+    }
+*/
+    /**
+     * Gets a Budget item given the budget ID
+     *
+     * @param budgetID the budget ID
+     * @return the budget with the given ID
+     */
+/*    private static Budget getBudgetById(String budgetID){
+        BudgetDataStore.DataStoreOperation
+        List<Budget> allBudget = datastore.read()
+    }*/
 }
