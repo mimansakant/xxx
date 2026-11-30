@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 public final class BadRequestException extends Exception {
 
     /** The default base message. */
-    private static final String base = "Bad request";
+    private static final String BASE = "Bad request";
 
     /** The detailed message. */
     private final String message;
@@ -21,7 +21,7 @@ public final class BadRequestException extends Exception {
      */
     public BadRequestException() {
         super();
-        this.message = base;
+        this.message = BASE;
     }
 
     /**
@@ -33,7 +33,7 @@ public final class BadRequestException extends Exception {
      */
     public BadRequestException(final String detail) {
         super();
-        this.message = base + ": " + detail;
+        this.message = BASE + ": " + detail;
     }
 
     /**
