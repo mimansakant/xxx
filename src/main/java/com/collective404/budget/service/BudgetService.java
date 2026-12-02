@@ -56,7 +56,23 @@ public class BudgetService {
      * @param category   the created category
      * @param budgetName the name of the budget to which the category belongs
      */
-    public static record CategoryCreationResult(Category category, String budgetName) { }
+    public static record CategoryCreationResult(
+        Category category,
+        String budgetName)
+        { }
+
+    /**
+     * Records the result of a category update operation.
+     *
+     * @param category        the updated category
+     * @param amountSpent     the total amount spent in the category
+     * @param remainingAmount the remaining amount available in the category
+     */
+    public record CategoryUpdateResult(
+        Category category,
+        BigDecimal amountSpent,
+        BigDecimal remainingAmount)
+        { }
 
     /**
      * Constructs the service.
@@ -453,7 +469,7 @@ public class BudgetService {
      * @return the updated category or an error
      * @throws IOException if a datastore operation fails
      */
-    public Map<String, Object> updateCategory(
+    public CategoryUpdateResult updateCategory(
             final String clientId,
             final String budgetId,
             final String categoryId,
@@ -464,7 +480,7 @@ public class BudgetService {
                 clientId, budgetId, categoryId, name, limit));
     }
 
-    private Map<String, Object> updateCategoryWithLock(
+    private CategoryUpdateResult updateCategoryWithLock(
             final String clientId,
             final String budgetId,
             final String categoryId,
@@ -476,31 +492,19 @@ public class BudgetService {
         if (clientId == null || clientId.isBlank()
                 || budgetId == null || budgetId.isBlank()
                 || categoryId == null || categoryId.isBlank()) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "missing required value");
-            return result;
+            throw new BadRequestException("missing required value");
         }
 
         if (name == null && limit == null) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "no update fields provided");
-            return result;
+            throw new BadRequestException("no update fields provided");
         }
 
         if (name != null && !name.matches(".*[A-Za-z].*")) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "invalid category name");
-            return result;
+            throw new BadRequestException("invalid category name");
         }
 
         if (limit != null && limit.compareTo(BigDecimal.ZERO) <= 0) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "invalid limit");
-            return result;
+            throw new BadRequestException("invalid limit");
         }
 
         List<Client> allClients = dataStore.readList(
@@ -520,10 +524,9 @@ public class BudgetService {
                 .orElse(null);
 
         if (client == null) {
-            result.put("success", false);
-            result.put("error", 404);
-            result.put("reason", "clientId not found");
-            return result;
+            throw new BudgetServiceException(
+                "clientId not found",
+                ExceptionType.NOTFOUND_EX);
         }
 
         Budget budget = allBudgets.stream()
@@ -532,10 +535,9 @@ public class BudgetService {
                 .orElse(null);
 
         if (budget == null || !budgetBelongsToClient(budget, client)) {
-            result.put("success", false);
-            result.put("error", 404);
-            result.put("reason", "budgetId not found");
-            return result;
+            throw new BudgetServiceException(
+                "budgetId not found",
+                ExceptionType.NOTFOUND_EX);
         }
 
         Category existingCategory = allCategories.stream()
@@ -545,10 +547,9 @@ public class BudgetService {
             .orElse(null);
 
         if (existingCategory == null) {
-            result.put("success", false);
-            result.put("error", 404);
-            result.put("reason", "categoryId not found");
-            return result;
+            throw new BudgetServiceException(
+                "categoryId not found",
+                ExceptionType.NOTFOUND_EX);
         }
 
         if (name != null) {
@@ -560,11 +561,9 @@ public class BudgetService {
                 .orElse(null);
 
             if (duplicate != null) {
-                result.put("success", false);
-                result.put("error", 409);
-                result.put("reason", "category with given name already exists");
-                result.put("existingCategoryId", duplicate.getId());
-                return result;
+                throw new BudgetServiceException(
+                    "category with given name already exists",
+                    ExceptionType.CONFLICT_EX);
             }
         }
 
@@ -599,6 +598,9 @@ public class BudgetService {
         result.put("returnValue", existingCategory);
         result.put("amountSpent", amountSpent);
         result.put("remainingAmount", remainingAmount);
+
+        return new CategoryUpdateResult(
+        existingCategory, amountSpent, remainingAmount);
 
         return result;
     }
