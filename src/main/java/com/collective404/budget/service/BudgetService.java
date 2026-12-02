@@ -9,6 +9,9 @@ import com.collective404.budget.model.Client;
 import com.collective404.budget.model.Purchase;
 import com.collective404.budget.store.BudgetDataStore;
 import com.collective404.budget.validation.InputValidator;
+import com.collective404.budget.exception.BadRequestException;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -48,6 +51,14 @@ public class BudgetService {
     private final BudgetDataStore dataStore;
 
     /**
+     * Records the result of a category creation operation.
+     *
+     * @param category   the created category
+     * @param budgetName the name of the budget to which the category belongs
+     */
+    public static record CategoryCreationResult(Category category, String budgetName) { }
+
+    /**
      * Constructs the service.
      *
      * @param dataStore the shared data store
@@ -66,7 +77,7 @@ public class BudgetService {
      * @param limit the category spending limit
      * @return the created category or error message
      */
-    public Map<String, Object> createCategory(
+    public CategoryCreationResult createCategory(
         final String apiKey,
         final String budgetId,
         final String budgetName,
@@ -82,33 +93,28 @@ public class BudgetService {
         ));
     }
 
-    private Map<String, Object> createCategoryWithLock(
+    private CategoryCreationResult createCategoryWithLock(
         final String apiKey,
         final String budgetId,
         final String budgetName,
         final String name,
         final BigDecimal limit
     ) throws IOException {
-        Map<String, Object> result = new HashMap<>();
         List<Client> allClients = dataStore.readList(
             CLIENTS_FILE,
             new TypeReference<>() { }
         );
-
         /* check 1: validate that the category values given are acc allowed */
         /* validate no nulls/empty strings */
         Client client = findClientByApiKey(allClients, apiKey);
         if (client == null) {
-            result.put("success", false);
-            result.put("error", 401);
-            result.put("reason", "Invalid API key");
-            return result;
+            throw new BudgetServiceException(
+                "Invalid API key",
+                ExceptionType.UNAUTHORIZED_EX);
         }
         if (name == null || limit == null) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "missing required value");
-            return result;
+            throw new BadRequestException(
+                "Missing required value (name or limit)");
         }
         List<Budget> allBudgets = dataStore.readList(
             BUDGETS_FILE,
@@ -122,18 +128,12 @@ public class BudgetService {
         String resolvedBudgetName = null;
         if ((budgetId == null || budgetId.isBlank())
             && (budgetName == null || budgetName.isBlank())) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason",
+            throw new BadRequestException(
                 "budgetName is required when budgetId is omitted");
-            return result;
         }
         /* validate limit outside of null*/
         if (!InputValidator.isValidLimit(limit.toString())) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "invalid limit");
-            return result;
+            throw new BadRequestException("invalid limit");
         }
 
         /*
@@ -141,10 +141,7 @@ public class BudgetService {
          * character.
          */
         if (!name.matches(".*[A-Za-z].*")) {
-            result.put("success", false);
-            result.put("error", 400);
-            result.put("reason", "invalid category name");
-            return result;
+            throw new BadRequestException("invalid category name");
         }
 
         /*
@@ -156,17 +153,14 @@ public class BudgetService {
                 .findFirst()
                 .orElse(null);
             if (budget == null) {
-                result.put("success", false);
-                result.put("error", 404);
-                result.put("reason", "budgetId not found");
-                return result;
+                throw new BudgetServiceException(
+                    "budgetId not found",
+                    ExceptionType.NOTFOUND_EX);
             }
             if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {
-                result.put("success", false);
-                result.put("error", 403);
-                result.put("reason",
-                    "budgetId does not belong to this client");
-                return result;
+                throw new BudgetServiceException(
+                    "budgetId does not belong to this client",
+                    ExceptionType.FORBIDDEN_EX);
             }
 
             /* check if category alr exists */
@@ -179,11 +173,9 @@ public class BudgetService {
             .findFirst()
             .orElse(null);
             if (existingCategory != null) {
-                result.put("success", false);
-                result.put("error", 409);
-                result.put("reason", "category with given name already exists");
-                result.put("existingCategoryId", existingCategory.getId());
-                return result;
+                throw new BudgetServiceException(
+                    "category with given name already exists",
+                    ExceptionType.CONFLICT_EX);
             }
 
             /* Budget exists, the client exists, and the category is new. */
@@ -214,10 +206,7 @@ public class BudgetService {
         );
         allCategories.add(finalCategory);
         dataStore.writeList(CATEGORIES_FILE, allCategories);
-        result.put("success", true);
-        result.put("returnValue", finalCategory);
-        result.put("budgetName", resolvedBudgetName);
-        return result;
+        return new CategoryCreationResult(finalCategory, resolvedBudgetName);
     }
 
     /**
