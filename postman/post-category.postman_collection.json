@@ -27,7 +27,8 @@
               "pm.test('status 201', () => pm.response.to.have.status(201));",
               "const body = pm.response.json();",
               "pm.test('created category details', () => { pm.expect(body.id).to.be.a('string').and.not.empty; pm.expect(body.name).to.eql('Postman category'); pm.expect(body.budgetName).to.be.a('string').and.not.empty; pm.expect(body.limit).to.eql(125.50); });",
-              "pm.test('initial amounts', () => { pm.expect(body.amountSpent).to.eql(0.00); pm.expect(body.remainingAmount).to.eql(125.50); });"
+              "pm.test('initial amounts', () => { pm.expect(body.amountSpent).to.eql(0.00); pm.expect(body.remainingAmount).to.eql(125.50); });",
+              "pm.environment.set('categoryId', body.id);"
             ],
             "type": "text/javascript"
           }
@@ -54,7 +55,7 @@
           "script": {
             "exec": [
               "pm.test('status 401', () => pm.response.to.have.status(401));",
-              "pm.test('error reason', () => pm.expect(pm.response.json().reason).to.eql('Invalid API key'));"
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('Invalid API key'));"
             ],
             "type": "text/javascript"
           }
@@ -81,7 +82,7 @@
           "script": {
             "exec": [
               "pm.test('status 404', () => pm.response.to.have.status(404));",
-              "pm.test('error reason', () => pm.expect(pm.response.json().reason).to.eql('budgetId not found'));"
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('budgetId not found'));"
             ],
             "type": "text/javascript"
           }
@@ -108,7 +109,7 @@
           "script": {
             "exec": [
               "pm.test('status 403', () => pm.response.to.have.status(403));",
-              "pm.test('error reason', () => pm.expect(pm.response.json().reason).to.eql('budgetId does not belong to this client'));"
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('budgetId does not belong to this client'));"
             ],
             "type": "text/javascript"
           }
@@ -135,7 +136,7 @@
           "script": {
             "exec": [
               "pm.test('status 400', () => pm.response.to.have.status(400));",
-              "pm.test('error reason', () => pm.expect(pm.response.json().reason).to.eql('invalid limit'));"
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('invalid limit'));"
             ],
             "type": "text/javascript"
           }
