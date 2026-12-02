@@ -461,7 +461,7 @@ public class BudgetService {
     /**
      * Updates an existing budget category.
      *
-     * @param clientId the client identifier
+     * @param apiKey the API key from the X-API-Key header
      * @param budgetId the budget identifier
      * @param categoryId the category identifier
      * @param name the new name, or null if unchanged
@@ -470,27 +470,33 @@ public class BudgetService {
      * @throws IOException if a datastore operation fails
      */
     public CategoryUpdateResult updateCategory(
-            final String clientId,
+            final String apiKey,
             final String budgetId,
             final String categoryId,
             final String name,
             final BigDecimal limit
     ) throws IOException {
         return dataStore.withExclusiveLock(() -> updateCategoryWithLock(
-                clientId, budgetId, categoryId, name, limit));
+                apiKey, budgetId, categoryId, name, limit));
     }
 
     private CategoryUpdateResult updateCategoryWithLock(
-            final String clientId,
+            final String apiKey,
             final String budgetId,
             final String categoryId,
             final String name,
             final BigDecimal limit
     ) throws IOException {
-        Map<String, Object> result = new HashMap<>();
 
-        if (clientId == null || clientId.isBlank()
-                || budgetId == null || budgetId.isBlank()
+        List<Client> allClients = dataStore.readList(
+                CLIENTS_FILE, new TypeReference<>() { });
+        if (findClientByApiKey(allClients, apiKey) == null) {
+            throw new BudgetServiceException(
+                "Invalid API key",
+                ExceptionType.UNAUTHORIZED_EX);
+        }
+
+        if (budgetId == null || budgetId.isBlank()
                 || categoryId == null || categoryId.isBlank()) {
             throw new BadRequestException("missing required value");
         }
@@ -507,37 +513,26 @@ public class BudgetService {
             throw new BadRequestException("invalid limit");
         }
 
-        List<Client> allClients = dataStore.readList(
-                CLIENTS_FILE, new TypeReference<>() { });
-
         List<Budget> allBudgets = dataStore.readList(
                 BUDGETS_FILE, new TypeReference<>() { });
 
         List<Category> allCategories = dataStore.readList(
                 CATEGORIES_FILE, new TypeReference<>() { });
 
-
-        Client client = allClients.stream()
-                .filter(c -> c.getId() != null
-                        && c.getId().equalsIgnoreCase(clientId.trim()))
-                .findFirst()
-                .orElse(null);
-
-        if (client == null) {
-            throw new BudgetServiceException(
-                "clientId not found",
-                ExceptionType.NOTFOUND_EX);
-        }
-
         Budget budget = allBudgets.stream()
                 .filter(b -> b.getId().equals(budgetId.trim()))
                 .findFirst()
                 .orElse(null);
 
-        if (budget == null || !budgetBelongsToClient(budget, client)) {
+        if (budget == null) {
             throw new BudgetServiceException(
                 "budgetId not found",
                 ExceptionType.NOTFOUND_EX);
+        }
+        if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {
+            throw new BudgetServiceException(
+                "budgetId does not belong to this client",
+                ExceptionType.FORBIDDEN_EX);
         }
 
         Category existingCategory = allCategories.stream()
@@ -594,14 +589,9 @@ public class BudgetService {
             .subtract(amountSpent).setScale(2, RoundingMode.FLOOR);
 
         dataStore.writeList(CATEGORIES_FILE, allCategories);
-        result.put("success", true);
-        result.put("returnValue", existingCategory);
-        result.put("amountSpent", amountSpent);
-        result.put("remainingAmount", remainingAmount);
 
         return new CategoryUpdateResult(
         existingCategory, amountSpent, remainingAmount);
 
-        return result;
     }
 }
