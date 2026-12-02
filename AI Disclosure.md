@@ -83,6 +83,18 @@ then what could i do to these tests to stop this strict stubbing warning w/o jus
 okay now you are allowed to change code as you mentioned in the first solution
 
 ```
+- Edited purchase code to use custom exceptions, return records, use apiKey instead of clientId, and increased error throwing logic in deletePurchase. User prompts in order shown below
+```
+edit the createPurchase code in both PurchaseService.java
+ and PurchaseController.java
+ so that it throws our team's custom exceptions instead of ResponseStatusException, AND so it returns a record (like createCategory and updateCategory currently do). The code of errors thrown should remain the same (6k tokens)
+
+now edit the deletePurchase code in both locations so that it throws our team's custom exceptions from the service instead of returning null AND so it returns a record on success. The controller should propogate as the budget controller does (9k tokens)
+
+i didnt realize it [the deletePurchase logic] only threw a 404 not found error. Change its code (and add more test cases if need be) so that error codes/messages match the error better (for example, a missing apiKey or malformed one should be bad request. trying to delete a purchase from a plan the client has no access to should give a forbidden error) (16k tokens)
+
+now edit the purchase controller & service code to use apiKey instead of clientId, similar to how the budget code uses it, as that is what we are using going forward (20k tokens)
+```
 
 ### Tool List
 - VSCode Copilot
