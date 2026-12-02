@@ -244,7 +244,7 @@ class PurchaseServiceTest {
     void rejectsOtherClientsBudget() throws IOException {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner("other-client", false);
-        assertThrows(ResponseStatusException.class,
+        assertThrows(BudgetServiceException.class,
                 () -> purchaseService.createPurchase(
                         request(), CATEGORY_ID),
                 "A client must not add purchases to another client's budget");
@@ -264,7 +264,7 @@ class PurchaseServiceTest {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner(CLIENT_NAME, true);
         final Purchase created = purchaseService.createPurchase(
-                request(), CATEGORY_ID);
+                request(), CATEGORY_ID).purchase();
         assertEquals(CATEGORY_ID, created.getCategoryId(),
                 "The purchase must use the requested category");
     }
@@ -274,12 +274,12 @@ class PurchaseServiceTest {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner(CLIENT_NAME, true);
         final Purchase created = purchaseService.createPurchase(
-                request(), CATEGORY_ID);
+                request(), CATEGORY_ID).purchase();
         assertEquals(PURCHASE_AMOUNT, created.getAmount(),
                 "The purchase must keep the requested amount");
     }
 
-    private HttpStatusCode statusWhenCreatingPurchase(
+    private HttpStatus statusWhenCreatingPurchase(
             final PurchaseService purchaseService) throws IOException {
         try {
             purchaseService.createPurchase(request(), CATEGORY_ID);
