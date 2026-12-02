@@ -1,6 +1,7 @@
 package com.collective404.budget.controller;
 
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
 import com.collective404.budget.validation.InputValidator;
@@ -11,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /** REST endpoint for recording purchases. */
 @RestController
@@ -41,12 +41,12 @@ public final class PurchaseController {
     public ResponseEntity<Purchase> addPurchase(
             @RequestBody final PurchaseRequest request) throws IOException {
         if (!InputValidator.isValidPurchaseRequest(request)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Invalid purchase request");
+            throw new BadRequestException("Invalid purchase request");
         }
 
-        final Purchase purchase = purchaseService.createPurchase(
-                request, request.getCategory());
+        final PurchaseService.PurchaseCreationResult result =
+                purchaseService.createPurchase(request, request.getCategory());
+        final Purchase purchase = result.purchase();
         purchaseService.savePurchase(purchase);
         return ResponseEntity.status(HttpStatus.CREATED).body(purchase);
     }

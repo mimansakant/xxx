@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *
  * BudgetApplication.
  */
-@SpringBootApplication
+@SpringBootApplication(proxyBeanMethods = false)
 public final class BudgetApplication {
 
     /** private constructor to prevent instantiation. */

@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.model.Budget;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.model.Client;
@@ -17,8 +18,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Unit tests for client access to budgets when creating purchases. */
 final class PurchaseServiceTest {
@@ -42,7 +41,7 @@ final class PurchaseServiceTest {
     @Test
     void rejectsOtherClientsBudget() throws IOException {
         final PurchaseService service = serviceWithBudgetOwner("other-client");
-        assertThrows(ResponseStatusException.class,
+        assertThrows(BudgetServiceException.class,
                 () -> service.createPurchase(request(), CATEGORY_ID),
                 "A client must not add purchases to another client's budget");
     }
@@ -69,7 +68,7 @@ final class PurchaseServiceTest {
     void ownerPurchaseHasExpectedCategory() throws IOException {
         final PurchaseService service = serviceWithBudgetOwner(CLIENT_NAME);
         final Purchase purchase = service.createPurchase(
-                request(), CATEGORY_ID);
+                request(), CATEGORY_ID).purchase();
         assertEquals(CATEGORY_ID, purchase.getCategoryId(),
                 "The purchase must use the requested category");
     }
@@ -83,18 +82,18 @@ final class PurchaseServiceTest {
     void ownerPurchaseHasExpectedAmount() throws IOException {
         final PurchaseService service = serviceWithBudgetOwner(CLIENT_NAME);
         final Purchase purchase = service.createPurchase(
-                request(), CATEGORY_ID);
+                request(), CATEGORY_ID).purchase();
         assertEquals(PURCHASE_AMOUNT, purchase.getAmount(),
                 "The purchase must keep the requested amount");
     }
 
-    private HttpStatusCode statusWhenCreatingPurchase(
+    private HttpStatus statusWhenCreatingPurchase(
             final PurchaseService service) throws IOException {
         try {
             service.createPurchase(request(), CATEGORY_ID);
             return HttpStatus.CREATED;
-        } catch (ResponseStatusException exception) {
-            return exception.getStatusCode();
+        } catch (BudgetServiceException exception) {
+            return exception.getStatus();
         }
     }
 

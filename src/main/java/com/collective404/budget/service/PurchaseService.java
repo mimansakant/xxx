@@ -1,6 +1,8 @@
 package com.collective404.budget.service;
 
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.model.Budget;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.model.Client;
@@ -11,13 +13,18 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Business operations for purchases. */
 @Service
 public final class PurchaseService {
+
+    /**
+     * Records the result of a purchase creation operation.
+     *
+     * @param purchase the created purchase
+     */
+    public record PurchaseCreationResult(Purchase purchase) { }
 
     /** Datastore used for JSON persistence. */
     private final BudgetDataStore dataStore;
@@ -40,7 +47,7 @@ public final class PurchaseService {
      * @return purchase to persist
      * @throws IOException if reading the datastore fails
      */
-    public Purchase createPurchase(
+    public PurchaseCreationResult createPurchase(
             final PurchaseRequest request,
             final String categoryId) throws IOException {
         final List<Client> clients = dataStore.readList(
@@ -50,8 +57,8 @@ public final class PurchaseService {
                         .equals(item.getId()))
                 .findFirst().orElse(null);
         if (client == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Client not found");
+            throw new BudgetServiceException(
+                    "Client not found", ExceptionType.NOTFOUND_EX);
         }
 
         final List<Budget> budgets = dataStore.readList(
@@ -61,12 +68,13 @@ public final class PurchaseService {
                         .equals(item.getId()))
                 .findFirst().orElse(null);
         if (budget == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Budget not found");
+            throw new BudgetServiceException(
+                    "Budget not found", ExceptionType.NOTFOUND_EX);
         }
         if (!budgetBelongsToClient(budget, client)) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN, "Client cannot access this budget");
+            throw new BudgetServiceException(
+                    "Client cannot access this budget",
+                    ExceptionType.FORBIDDEN_EX);
         }
 
         final String resolvedCategoryId =
@@ -83,15 +91,15 @@ public final class PurchaseService {
                                     category.getName())))
                 .findFirst().orElse(null);
         if (matchingCategory == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Category not found");
+            throw new BudgetServiceException(
+                    "Category not found", ExceptionType.NOTFOUND_EX);
         }
-        return new Purchase(
+        return new PurchaseCreationResult(new Purchase(
                 matchingCategory.getId(),
                 UUID.randomUUID().toString(),
                 request.getName().trim(),
                 request.getAmount(),
-                LocalDate.now().toString());
+                LocalDate.now().toString()));
     }
 
     private boolean budgetBelongsToClient(
