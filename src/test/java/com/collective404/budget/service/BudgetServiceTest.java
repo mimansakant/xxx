@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import com.collective404.budget.dto.BudgetReportResponse;
 import com.collective404.budget.dto.BudgetReportResponse.CategoryReport;
 import com.collective404.budget.dto.BudgetReportResponse.PurchaseSummary;
+import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.model.Budget;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.model.Client;
@@ -27,7 +28,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -463,24 +463,25 @@ class BudgetServiceTest {
     void rejectsCategoryWhenBudgetBelongsToAnotherClient() throws IOException {
         givenCategoryData("other-client", List.of());
 
-        final Map<String, Object> result = service.createCategory(
-                API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED));
+        final BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.createCategory(
+                        API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED)));
 
-        assertAll(
-                () -> assertEquals(false, result.get("success"),
-                        "request fails"),
-                () -> assertEquals(403, result.get("error"),
-                        "status is 403"),
-                () -> assertEquals("budgetId does not belong to this client",
-                        result.get("reason"), "reason explains why"));
+        assertEquals(403, exception.getStatus().value(),
+                "status is 403");
+        assertTrue(exception.getMessage().contains(
+                "budgetId does not belong to this client"),
+                "reason explains why");
     }
 
     @Test
     void rejectedCategoryIsNeverSaved() throws IOException {
         givenCategoryData("other-client", List.of());
 
-        service.createCategory(
-                API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED));
+        assertThrows(BudgetServiceException.class,
+                () -> service.createCategory(
+                        API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED)));
 
         verify(dataStore, never()).writeList(
                 eq(BudgetService.CATEGORIES_FILE), any());
@@ -490,15 +491,12 @@ class BudgetServiceTest {
     void createsCategoryWhenBudgetBelongsToClient() throws IOException {
         givenCategoryData(CLIENT_NAME, new ArrayList<>());
 
-        final Map<String, Object> result = service.createCategory(
-                API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED));
+        final BudgetService.CategoryCreationResult result =
+                service.createCategory(
+                        API_KEY, BUDGET_ID, null, FOOD, money(HUNDRED));
 
-        assertAll(
-                () -> assertEquals(true, result.get("success"),
-                        "request succeeds"),
-                () -> assertEquals(BUDGET_ID,
-                        ((Category) result.get("returnValue")).getBudgetId(),
-                        "category is in the requested budget"));
+        assertEquals(BUDGET_ID, result.category().getBudgetId(),
+                "category is in the requested budget");
     }
 
     @Test

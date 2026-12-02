@@ -19,8 +19,6 @@ import com.collective404.budget.service.BudgetReportResult;
 import com.collective404.budget.service.BudgetService;
 import com.collective404.budget.dto.CategoryUpdateRequest;
 import com.collective404.budget.validation.InputValidator;
-import com.collective404.budget.exception.ExceptionType;
-import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.exception.BadRequestException;
 
 import java.io.IOException;

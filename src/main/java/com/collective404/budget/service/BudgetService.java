@@ -56,10 +56,9 @@ public class BudgetService {
      * @param category   the created category
      * @param budgetName the name of the budget to which the category belongs
      */
-    public static record CategoryCreationResult(
+    public record CategoryCreationResult(
         Category category,
-        String budgetName)
-        { }
+        String budgetName) { }
 
     /**
      * Records the result of a category update operation.
@@ -71,8 +70,7 @@ public class BudgetService {
     public record CategoryUpdateResult(
         Category category,
         BigDecimal amountSpent,
-        BigDecimal remainingAmount)
-        { }
+        BigDecimal remainingAmount) { }
 
     /**
      * Constructs the service.
