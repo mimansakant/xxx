@@ -6,10 +6,11 @@ These collections exercise the Budget Service running locally at
 - `post-category.postman_collection.json`
 - `patch-category.postman_collection.json`
 - `get-budget.postman_collection.json`
-- `local.postman_environment.json` (a template with placeholder values)
+- `post-purchases.postman_collection.json`
+- `delete-purchases.postman_collection.json`
+- `local.postman_environment.json` (the `Local environment template`)
 
-The file `budget-api.postman_collection.json` is currently empty. Import and
-run the three endpoint-specific collections above instead.
+Import and run the endpoint-specific collections you need.
 
 ## What to install
 
@@ -59,10 +60,18 @@ distributions for your operating system.
    environment template deliberately contains placeholders; replace them
    before running. Keep real/local values out of committed files.
 
-The POST collection creates a category named `Postman category` and stores its
-ID in the `categoryId` environment variable. Run it before the PATCH collection.
-If you run the POST collection again, its fixed category name may already
-exist; use a fresh local data set or change the request's category name.
+The POST category collection creates a category named `Postman category` and
+stores its ID in `categoryId`. Run it before the PATCH and purchase collections.
+If you run the POST category collection again, its fixed category name may
+already exist; use a fresh local data set or change the request's category name.
+
+The POST purchases collection creates one purchase and saves its ID as
+`purchaseId` in the active environment. Run it before
+`delete-purchases.postman_collection.json`; the delete collection first deletes
+that purchase, then verifies a repeated deletion returns 404. Use the same
+environment for both collections. The primary key must own `budgetId` and
+`categoryId`; `otherApiKey` and `otherClientBudgetId` must belong to a different
+client.
 
 ## Start the service
 
@@ -87,9 +96,10 @@ npm --version
 newman --version
 ```
 
-Run the POST collection first. The example uses the environment template;
-replace the placeholder values (or use your own untracked local environment
-file). The command exports the `categoryId` set by the successful POST request:
+Run the POST category collection first. The example uses the environment
+template; replace the placeholder values (or use your own untracked local
+environment file). The command exports the `categoryId` set by the successful
+POST request:
 
 ```sh
 newman run postman/post-category.postman_collection.json \
@@ -111,6 +121,21 @@ newman run postman/get-budget.postman_collection.json \
   --env-var "otherApiKey=OTHER_CLIENT_API_KEY"
 ```
 
+To create and then delete a purchase using that same environment:
+
+```sh
+newman run postman/post-purchases.postman_collection.json \
+  --environment postman/local-run.postman_environment.json \
+  --export-environment postman/local-run.postman_environment.json
+
+newman run postman/delete-purchases.postman_collection.json \
+  --environment postman/local-run.postman_environment.json
+```
+
+The purchase collection expects an existing category; `categoryId` must belong
+to `budgetId`. The successful create request saves `purchaseId` for the delete
+run.
+
 ## Run from Windows Command Prompt
 
 Install the same prerequisites, open **Command Prompt** in the repository
@@ -131,8 +156,8 @@ mvn spring-boot:run
 ```
 
 Open a second Command Prompt window in the repository root. Run the POST
-collection, replacing the placeholder values. It exports the generated
-`categoryId` for the PATCH and GET runs:
+category collection, replacing the placeholder values. It exports the
+generated `categoryId` for later runs:
 
 ```cmd
 newman run postman\post-category.postman_collection.json --environment postman\local.postman_environment.json --env-var "apiKey=YOUR_CLIENT_API_KEY" --env-var "budgetId=YOUR_CLIENT_BUDGET_UUID" --env-var "otherClientBudgetId=OTHER_CLIENT_BUDGET_UUID" --export-environment postman\local-run.postman_environment.json
@@ -146,15 +171,25 @@ newman run postman\patch-category.postman_collection.json --environment postman\
 newman run postman\get-budget.postman_collection.json --environment postman\local-run.postman_environment.json --env-var "otherApiKey=OTHER_CLIENT_API_KEY"
 ```
 
+To create and then delete a purchase using that same environment:
+
+```cmd
+newman run postman\post-purchases.postman_collection.json --environment postman\local-run.postman_environment.json --export-environment postman\local-run.postman_environment.json
+
+newman run postman\delete-purchases.postman_collection.json --environment postman\local-run.postman_environment.json
+```
+
 ## Run with Postman Desktop
 
-1. Import the three endpoint-specific collection JSON files and
+1. Import the endpoint-specific collection JSON files and
    `local.postman_environment.json`.
-2. Select the `Local` environment and replace its placeholder values with the
-   local API key(s) and budget ID(s).
-3. Start the service, then select and send requests from the POST collection
-   first, PATCH second, and GET third. The successful POST request saves
-   `categoryId` to the active environment.
+2. Select the `Local environment template` and replace its placeholders with
+   the local API key(s), budget ID(s), and category ID.
+3. Start the service, then send requests from the POST category collection
+   first. Run PATCH and GET as needed. To test purchase deletion, send the
+   POST purchases collection first, then the delete purchases collection,
+   using the same environment. The successful POST requests save `categoryId`
+   and `purchaseId` to the active environment.
 
 ## Troubleshooting
 

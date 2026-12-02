@@ -1,0 +1,145 @@
+{
+  "info": {
+    "name": "POST /purchases",
+    "description": "Create a purchase for the configured budget and category before running delete-purchases.postman_collection.json. The successful request saves its ID as purchaseId in the active environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create purchase (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"name\": \"Postman purchase\",\n  \"amount\": 12.50,\n  \"category\": \"{{categoryId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/purchases"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('created purchase details', () => { pm.expect(body.id).to.be.a('string').and.not.empty; pm.expect(body.amount).to.eql(12.50); pm.expect(body.categoryId).to.eql(pm.environment.get('categoryId')); });",
+              "pm.environment.set('purchaseId', body.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid API key (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "00000000-0000-0000-0000-000000000000" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"name\": \"Invalid key purchase\",\n  \"amount\": 12.50,\n  \"category\": \"{{categoryId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/purchases"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('invalid API key message', () => pm.expect(pm.response.text()).to.include('Invalid API key'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown budget (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"Unknown budget purchase\",\n  \"amount\": 12.50,\n  \"category\": \"{{categoryId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/purchases"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('unknown budget message', () => pm.expect(pm.response.text()).to.include('Budget not found'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Another client's budget (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{otherClientBudgetId}}\",\n  \"name\": \"Other client budget purchase\",\n  \"amount\": 12.50,\n  \"category\": \"{{categoryId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/purchases"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 403', () => pm.response.to.have.status(403));",
+              "pm.test('forbidden message', () => pm.expect(pm.response.text()).to.include('Client cannot access this budget'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Zero purchase amount (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"name\": \"Zero amount purchase\",\n  \"amount\": 0.00,\n  \"category\": \"{{categoryId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/purchases"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
