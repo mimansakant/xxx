@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,65 +39,71 @@ public final class PurchaseController {
      * Records a purchase after validating its input.
      *
      * @param request purchase information
+     * @param apiKey the caller's API key
      * @return the newly created purchase
      * @throws IOException when the datastore cannot be accessed
      */
     @PostMapping
     public ResponseEntity<Purchase> addPurchase(
-            @RequestBody final PurchaseRequest request) throws IOException {
+            @RequestBody final PurchaseRequest request,
+            @RequestHeader(
+                    value = BudgetController.API_KEY_HEADER,
+                    required = false) final String apiKey)
+            throws IOException {
         if (!InputValidator.isValidPurchaseRequest(request)) {
             throw new BadRequestException("Invalid purchase request");
         }
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new BadRequestException(
+                    "Missing " + BudgetController.API_KEY_HEADER + " header");
+        }
 
         final PurchaseService.PurchaseCreationResult result =
-                purchaseService.createPurchase(request, request.getCategory());
+                purchaseService.createPurchase(
+                        request, apiKey.trim(), request.getCategory());
         final Purchase purchase = result.purchase();
         purchaseService.savePurchase(purchase);
         return ResponseEntity.status(HttpStatus.CREATED).body(purchase);
     }
 
     /**
-     * Deletes a purchase that belongs to the given client and budget.
+     * Deletes a purchase from a budget owned by the API key's client.
      *
      * <p>Returns 200 with the recalculated category totals on success, 400 if
-     * any id is not a valid UUID, 404 if the client, budget, or purchase is
-     * not found (or the client does not own the budget, or the purchase is not
-     * in it), and 500 if the datastore cannot be read.</p>
+     * an ID or API key is missing or malformed, 403 if the client does not
+     * own the budget, 404 if the budget or purchase is not found, and 500 if
+     * the datastore cannot be read.</p>
      *
      * @param id the id of the purchase to delete
-     * @param clientId the caller's client id
+     * @param apiKey the caller's API key
      * @param budgetId the budget the purchase belongs to
      * @return the recalculated totals or an error body
+     * @throws IOException if a datastore operation fails
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletePurchase(
             @PathVariable("id") final String id,
-            @RequestParam("clientId") final String clientId,
-            @RequestParam("budgetId") final String budgetId) {
-        if (!InputValidator.isValidUuid(clientId)) {
-            return BudgetController.error(
-                    HttpStatus.BAD_REQUEST, "clientId must be a valid UUID");
-        }
+            @RequestParam(value = "budgetId", required = false)
+            final String budgetId,
+            @RequestHeader(
+                    value = BudgetController.API_KEY_HEADER,
+                    required = false) final String apiKey)
+            throws IOException {
         if (!InputValidator.isValidUuid(budgetId)) {
-            return BudgetController.error(
-                    HttpStatus.BAD_REQUEST, "budgetId must be a valid UUID");
+            throw new BadRequestException(
+                    "budgetId must be a valid UUID");
         }
         if (!InputValidator.isValidUuid(id)) {
-            return BudgetController.error(
-                    HttpStatus.BAD_REQUEST, "purchase id must be a valid UUID");
+            throw new BadRequestException(
+                    "purchase id must be a valid UUID");
         }
-        try {
-            final PurchaseDeleteResponse result =
-                    purchaseService.deletePurchase(clientId, budgetId, id);
-            if (result == null) {
-                return BudgetController.error(HttpStatus.NOT_FOUND,
-                        "No purchase " + id + " found for this client/budget");
-            }
-            return ResponseEntity.ok(result);
-        } catch (IOException e) {
-            return BudgetController.error(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Purchase data is unavailable");
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new BadRequestException(
+                    "Missing " + BudgetController.API_KEY_HEADER + " header");
         }
+        final PurchaseDeleteResponse result =
+                purchaseService.deletePurchase(
+                        apiKey.trim(), budgetId, id);
+        return ResponseEntity.ok(result);
     }
 }

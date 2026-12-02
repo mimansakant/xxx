@@ -2,6 +2,7 @@ package com.collective404.budget.service;
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.model.Budget;
@@ -62,22 +63,23 @@ public final class PurchaseService {
      * Input validation is performed by the controller's InputValidator call.
      *
      * @param request validated purchase input
+     * @param apiKey the caller's API key
      * @param categoryId category requested by the caller
      * @return purchase to persist
+     * @throws BadRequestException if the API key is missing or invalid
+     * @throws BudgetServiceException if the budget or category is not found,
+     *         or the client does not own the budget
      * @throws IOException if reading the datastore fails
      */
     public PurchaseCreationResult createPurchase(
             final PurchaseRequest request,
+            final String apiKey,
             final String categoryId) throws IOException {
         final List<Client> clients = dataStore.readList(
                 CLIENTS_FILE, new TypeReference<>() { });
-        final Client client = clients.stream()
-                .filter(item -> request.getClientId().trim()
-                        .equals(item.getId()))
-                .findFirst().orElse(null);
+        final Client client = findClientByApiKey(clients, apiKey);
         if (client == null) {
-            throw new BudgetServiceException(
-                    "Client not found", ExceptionType.NOTFOUND_EX);
+            throw new BadRequestException("Invalid API key");
         }
 
         final List<Budget> budgets = dataStore.readList(
@@ -134,31 +136,32 @@ public final class PurchaseService {
     /**
      * Deletes a purchase and returns the category's recalculated totals.
      *
-     * <p>Returns {@code null} (which the controller maps to 404) when the
-     * client does not exist, the budget does not exist or is not owned by the
-     * client, the purchase does not exist, or the purchase's category does not
-     * belong to the given budget. On success the purchase is removed and the
-     * category's amount spent and amount remaining are recomputed from the
-     * surviving purchases.</p>
+     * <p>Throws a bad-request exception for a missing or invalid API key, a
+     * not-found exception when the budget, purchase, or purchase category
+     * cannot be found, and a forbidden exception when the client does not own
+     * the budget. On success the purchase is removed and the category's
+     * amount spent and amount remaining are recomputed from the surviving
+     * purchases.</p>
      *
-     * @param clientId the caller's client id
+     * @param apiKey the caller's API key
      * @param budgetId the budget the purchase belongs to
      * @param purchaseId the id of the purchase to delete
-     * @return the recalculated totals, or {@code null} if nothing was deleted
+     * @return the recalculated totals after deletion
+     * @throws BadRequestException if the API key is missing or invalid
+     * @throws BudgetServiceException if the budget or purchase is not found,
+     *         or the client does not own the budget
      * @throws IOException if a datastore operation fails
      */
     public PurchaseDeleteResponse deletePurchase(
-            final String clientId,
+            final String apiKey,
             final String budgetId,
             final String purchaseId) throws IOException {
         return dataStore.withExclusiveLock(() -> {
             final List<Client> clients = dataStore.readList(
                     CLIENTS_FILE, new TypeReference<>() { });
-            final Client client = clients.stream()
-                    .filter(item -> clientId.equals(item.getId()))
-                    .findFirst().orElse(null);
+            final Client client = findClientByApiKey(clients, apiKey);
             if (client == null) {
-                return null;
+                throw new BadRequestException("Invalid API key");
             }
 
             final List<Budget> budgets = dataStore.readList(
@@ -166,8 +169,14 @@ public final class PurchaseService {
             final Budget budget = budgets.stream()
                     .filter(item -> budgetId.equals(item.getId()))
                     .findFirst().orElse(null);
-            if (budget == null || !budgetBelongsToClient(budget, client)) {
-                return null;
+            if (budget == null) {
+                throw new BudgetServiceException(
+                        "Budget not found", ExceptionType.NOTFOUND_EX);
+            }
+            if (!budgetBelongsToClient(budget, client)) {
+                throw new BudgetServiceException(
+                        "Client cannot access this budget",
+                        ExceptionType.FORBIDDEN_EX);
             }
 
             final List<Purchase> purchases = dataStore.readList(
@@ -177,7 +186,7 @@ public final class PurchaseService {
                     .findFirst()
                     .orElse(null);
             if (target == null) {
-                return null;
+                throw purchaseNotFound(purchaseId, budgetId);
             }
 
             final List<Category> categories = dataStore.readList(
@@ -189,7 +198,9 @@ public final class PurchaseService {
                     .findFirst()
                     .orElse(null);
             if (category == null) {
-                return null;
+                throw new BudgetServiceException(
+                        "Purchase category not found in this budget",
+                        ExceptionType.NOTFOUND_EX);
             }
 
             purchases.removeIf(p -> purchaseId.equals(p.getId()));
@@ -208,6 +219,26 @@ public final class PurchaseService {
                     target.getId(), target.getAmount(), category.getId(),
                     spent, remaining);
         });
+    }
+
+    private Client findClientByApiKey(
+            final List<Client> clients,
+            final String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) {
+            return null;
+        }
+        return clients.stream()
+                .filter(client -> apiKey.trim().equals(client.getApiKey()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private BudgetServiceException purchaseNotFound(
+            final String purchaseId,
+            final String budgetId) {
+        return new BudgetServiceException(
+                "Purchase " + purchaseId + " not found in budget " + budgetId,
+                ExceptionType.NOTFOUND_EX);
     }
 
     /**
