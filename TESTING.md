@@ -228,6 +228,20 @@ limit below spent, zero limit, and limit with more than two decimal places.
 | `signedInUsersCanOnlySeeTheirOwnTrackingAccounts` | Accounts owned by the signed-in user vs another user | Only the signed-in user's accounts are returned |
 | `demoCredentialsCanLogInAndHaveSeededBudgets` | Public demo credentials and seeded budget mappings | Login succeeds and the expected seeded budgets are available |
 
+### `ClientBrowserSmokeIT`
+
+`client/src/test/java/com/collective404/bankclient/e2e/ClientBrowserSmokeIT.java`
+
+Run this browser test with the `browser-e2e` profile, as described in
+`client/PLAYWRIGHT.md`.
+
+| Test method | Partition/example | Expected outcome |
+|---|---|---|
+| `displaysSignInPage` | Client starts with an isolated in-memory database and browser navigates to its random local port | HTTP 200; Harbor title, sign-in heading, username, and password fields are visible |
+
+This is a browser setup smoke test only. It does not yet test login or
+client/service user workflows.
+
 ## Endpoint-to-partition mapping
 
 ### `POST /budget/category`

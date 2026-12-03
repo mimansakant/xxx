@@ -304,6 +304,10 @@ mvn -f client/pom.xml test
 The service API test collections and local environment setup are described in
 [POSTMAN.md](POSTMAN.md).
 
+The companion client's Playwright browser-test setup and run instructions are
+in [client/PLAYWRIGHT.md](client/PLAYWRIGHT.md). The current browser test is a
+UI smoke test; full client/service workflows are not implemented yet.
+
 ## Repository layout
 
 ```text

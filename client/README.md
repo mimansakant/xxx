@@ -67,6 +67,13 @@ Optional settings:
 - `BANK_CLIENT_DATABASE_USERNAME` and `BANK_CLIENT_DATABASE_PASSWORD` configure the local database login.
 - `BANK_CLIENT_DEMO_SEED_ENABLED=false` disables creation of the public demo users and their budget mappings.
 
+## Browser testing
+
+The Playwright for Java browser-test setup, Chromium installation, and smoke
+test instructions are in [PLAYWRIGHT.md](PLAYWRIGHT.md). The opt-in profile
+starts the client in the test process and requires the Playwright Chromium
+browser to be installed.
+
 ## How data is handled
 
 - User passwords are PBKDF2-hashed. Sign-in tokens are 12-hour in-memory bearer sessions; restarting the client signs users out.
