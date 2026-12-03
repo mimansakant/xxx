@@ -32,6 +32,8 @@ class CategoryServiceTest {
 
     /** API key used to authenticate category creation. */
     private static final String API_KEY = "api-key-1";
+    /** ID of the budget-owning client. */
+    private static final String CLIENT_ID = "client-1";
     /** Name of the budget-owning client. */
     private static final String CLIENT_NAME = "Client One";
 
@@ -49,7 +51,8 @@ class CategoryServiceTest {
     void setUp() throws Exception {
         Files.writeString(
                 tempDir.resolve("clients.json"),
-                "[{\"id\":\"client-1\",\"name\":\"Client One\","
+                "[{\"id\":\"" + CLIENT_ID + "\",\"name\":\""
+                + CLIENT_NAME + "\","
                         + "\"apiKey\":\"api-key-1\"}]");
         Files.writeString(
                 tempDir.resolve("budgets.json"),
@@ -114,7 +117,7 @@ class CategoryServiceTest {
         assertTrue(savedBudgets.stream().anyMatch(budget ->
                 budget.getId().equals(category.getBudgetId())
                         && budget.getName().equals("Home")
-                        && budget.getClientName().equals(CLIENT_NAME)));
+                        && budget.getClientName().equals(CLIENT_ID)));
         assertEquals("Home", result.budgetName());
         assertEquals(category.getId(), readCategories().get(0).getId());
     }

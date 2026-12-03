@@ -16,18 +16,15 @@ public class BudgetApiClient {
     private final RestClient restClient;
     private final String baseUrl;
     private final String apiKey;
-    private final String clientId;
 
     public BudgetApiClient(
             final RestClient newRestClient,
             @Value("${bank.service.base-url}") final String newBaseUrl,
-            @Value("${bank.service.api-key}") final String newApiKey,
-            @Value("${bank.service.client-id}") final String newClientId
+            @Value("${bank.service.api-key}") final String newApiKey
     ) {
         restClient = newRestClient;
         baseUrl = newBaseUrl.replaceAll("/+$", "");
         apiKey = newApiKey;
-        clientId = newClientId;
     }
 
     public ServiceReport getReport(final String budgetId) {
@@ -56,7 +53,7 @@ public class BudgetApiClient {
                 .body(ServiceCategory.class);
     }
 
-    public Object updateCategory(
+    public ServiceCategoryUpdate updateCategory(
             final String budgetId,
             final String categoryId,
             final String name,
@@ -65,10 +62,11 @@ public class BudgetApiClient {
         requireConfiguration();
         return restClient.patch()
                 .uri(baseUrl + "/budget/category")
+                .header("X-API-Key", apiKey)
                 .body(new UpdateCategoryBody(
-                        clientId, budgetId, categoryId, name, limit))
+                        budgetId, categoryId, name, limit))
                 .retrieve()
-                .body(Object.class);
+                .body(ServiceCategoryUpdate.class);
     }
 
     public ServicePurchase createPurchase(
@@ -80,29 +78,33 @@ public class BudgetApiClient {
         requireConfiguration();
         return restClient.post()
                 .uri(baseUrl + "/purchases")
+                .header("X-API-Key", apiKey)
                 .body(new CreatePurchaseBody(
-                        clientId, budgetId, name, amount, categoryName))
+                        budgetId, name, amount, categoryName))
                 .retrieve()
                 .body(ServicePurchase.class);
     }
 
-    public void deletePurchase(
+    public ServicePurchaseDelete deletePurchase(
             final String purchaseId, final String budgetId) {
         requireConfiguration();
         final URI uri = UriComponentsBuilder.fromUriString(baseUrl)
                 .path("/purchases/{id}")
-                .queryParam("clientId", clientId)
                 .queryParam("budgetId", budgetId)
                 .buildAndExpand(purchaseId)
                 .encode()
                 .toUri();
-        restClient.delete().uri(uri).retrieve().toBodilessEntity();
+        return restClient.delete()
+                .uri(uri)
+                .header("X-API-Key", apiKey)
+                .retrieve()
+                .body(ServicePurchaseDelete.class);
     }
 
     private void requireConfiguration() {
-        if (apiKey.isBlank() || clientId.isBlank()) {
+        if (apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Configure BANK_SERVICE_API_KEY and BANK_SERVICE_CLIENT_ID");
+                    "Configure BANK_SERVICE_API_KEY");
         }
     }
 
@@ -158,6 +160,24 @@ public class BudgetApiClient {
     ) {
     }
 
+    public record ServiceCategoryUpdate(
+            String id,
+            String name,
+            BigDecimal limit,
+            BigDecimal amountSpent,
+            BigDecimal remainingAmount
+    ) {
+    }
+
+    public record ServicePurchaseDelete(
+            String purchaseId,
+            BigDecimal amount,
+            String categoryId,
+            BigDecimal amountSpent,
+            BigDecimal amountRemaining
+    ) {
+    }
+
     private record CreateCategoryBody(
             String budgetId,
             String budgetName,
@@ -167,7 +187,6 @@ public class BudgetApiClient {
     }
 
     private record UpdateCategoryBody(
-            String clientId,
             String budgetId,
             String categoryId,
             String name,
@@ -176,7 +195,6 @@ public class BudgetApiClient {
     }
 
     private record CreatePurchaseBody(
-            String clientId,
             String budgetId,
             String name,
             BigDecimal amount,

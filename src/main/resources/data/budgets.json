@@ -6,7 +6,7 @@
   "id" : "1c482a2a-37b6-4ba3-a52b-aa0de079560e",
   "name" : "Local Postman budget",
   "clientName" : "Walmart"
-} ][ {
+}, {
   "id" : "2bbe5a18-6630-4e5b-b212-5e0a8d33c728",
   "name" : "Monthly household",
   "clientName" : "19ecb8c4-776c-4af0-ac41-b490b9408cf6"
@@ -129,5 +129,9 @@
 }, {
   "id" : "6f7f9aef-a28f-4f91-a01a-57bfe86d86d2",
   "name" : "beauty",
+  "clientName" : "19ecb8c4-776c-4af0-ac41-b490b9408cf6"
+}, {
+  "id" : "2b46524f-cb76-4c9f-8bc4-589f6a06b5bb",
+  "name" : "Monthly Essentials",
   "clientName" : "19ecb8c4-776c-4af0-ac41-b490b9408cf6"
 } ]

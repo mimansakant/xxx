@@ -13,6 +13,8 @@ public final class CategoryResponse {
 
     /** The category ID. */
     private String id;
+    /** The ID of the budget containing the category. */
+    private String budgetId;
     /** The category name. */
     private String name;
     /** The name of the budget containing the category. */
@@ -25,14 +27,15 @@ public final class CategoryResponse {
     private BigDecimal remainingAmount;
 
     /** Creates an empty response for JSON deserialization. */
-<span class="nc" id="L28">    public CategoryResponse() {</span>
+<span class="nc" id="L30">    public CategoryResponse() {</span>
         // This constructor is intentionally left empty.
-<span class="nc" id="L30">    }</span>
+<span class="nc" id="L32">    }</span>
 
     /**
      * Creates a category response.
      *
      * @param id the category ID
+     * @param budgetId the ID of the budget containing the category
      * @param name the category name
      * @param budgetName the name of the budget containing the category
      * @param limit the category spending limit
@@ -41,19 +44,21 @@ public final class CategoryResponse {
      */
     public CategoryResponse(
             final String id,
+            final String budgetId,
             final String name,
             final String budgetName,
             final BigDecimal limit,
             final BigDecimal amountSpent,
             final BigDecimal remainingAmount
-<span class="fc" id="L49">    ) {</span>
-<span class="fc" id="L50">        this.id = id;</span>
-<span class="fc" id="L51">        this.name = name;</span>
-<span class="fc" id="L52">        this.budgetName = budgetName;</span>
-<span class="fc" id="L53">        this.limit = limit;</span>
-<span class="fc" id="L54">        this.amountSpent = amountSpent;</span>
-<span class="fc" id="L55">        this.remainingAmount = remainingAmount;</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L53">    ) {</span>
+<span class="fc" id="L54">        this.id = id;</span>
+<span class="fc" id="L55">        this.budgetId = budgetId;</span>
+<span class="fc" id="L56">        this.name = name;</span>
+<span class="fc" id="L57">        this.budgetName = budgetName;</span>
+<span class="fc" id="L58">        this.limit = limit;</span>
+<span class="fc" id="L59">        this.amountSpent = amountSpent;</span>
+<span class="fc" id="L60">        this.remainingAmount = remainingAmount;</span>
+<span class="fc" id="L61">    }</span>
 
     /**
      * Creates the initial response for a newly created category.
@@ -64,76 +69,87 @@ public final class CategoryResponse {
      */
     public static CategoryResponse from(
             final Category category, final String budgetName) {
-<span class="fc" id="L67">        Objects.requireNonNull(category, &quot;category must not be null&quot;);</span>
-<span class="fc" id="L68">        final BigDecimal initialAmountSpent = BigDecimal.ZERO.setScale(2);</span>
-<span class="fc" id="L69">        return new CategoryResponse(</span>
-<span class="fc" id="L70">            category.getId(),</span>
-<span class="fc" id="L71">            category.getName(),</span>
+<span class="fc" id="L72">        Objects.requireNonNull(category, &quot;category must not be null&quot;);</span>
+<span class="fc" id="L73">        final BigDecimal initialAmountSpent = BigDecimal.ZERO.setScale(2);</span>
+<span class="fc" id="L74">        return new CategoryResponse(</span>
+<span class="fc" id="L75">            category.getId(),</span>
+<span class="fc" id="L76">            category.getBudgetId(),</span>
+<span class="fc" id="L77">            category.getName(),</span>
             budgetName,
-<span class="fc" id="L73">            category.getLimit(),</span>
+<span class="fc" id="L79">            category.getLimit(),</span>
             initialAmountSpent,
-<span class="fc" id="L75">            category.getLimit().subtract(initialAmountSpent)</span>
+<span class="fc" id="L81">            category.getLimit().subtract(initialAmountSpent)</span>
         );
     }
 
     /** @return the category ID */
     public String getId() {
-<span class="fc" id="L81">        return id;</span>
+<span class="fc" id="L87">        return id;</span>
     }
 
     /** @param id the category ID */
     public void setId(final String id) {
-<span class="nc" id="L86">        this.id = id;</span>
-<span class="nc" id="L87">    }</span>
+<span class="nc" id="L92">        this.id = id;</span>
+<span class="nc" id="L93">    }</span>
+
+    /** @return the ID of the budget containing the category */
+    public String getBudgetId() {
+<span class="fc" id="L97">        return budgetId;</span>
+    }
+
+    /** @param budgetId the ID of the budget containing the category */
+    public void setBudgetId(final String budgetId) {
+<span class="nc" id="L102">        this.budgetId = budgetId;</span>
+<span class="nc" id="L103">    }</span>
 
     /** @return the category name */
     public String getName() {
-<span class="fc" id="L91">        return name;</span>
+<span class="fc" id="L107">        return name;</span>
     }
 
     /** @param name the category name */
     public void setName(final String name) {
-<span class="nc" id="L96">        this.name = name;</span>
-<span class="nc" id="L97">    }</span>
+<span class="nc" id="L112">        this.name = name;</span>
+<span class="nc" id="L113">    }</span>
 
     /** @return the name of the budget containing the category */
     public String getBudgetName() {
-<span class="fc" id="L101">        return budgetName;</span>
+<span class="fc" id="L117">        return budgetName;</span>
     }
 
     /** @param budgetName the name of the budget containing the category */
     public void setBudgetName(final String budgetName) {
-<span class="nc" id="L106">        this.budgetName = budgetName;</span>
-<span class="nc" id="L107">    }</span>
+<span class="nc" id="L122">        this.budgetName = budgetName;</span>
+<span class="nc" id="L123">    }</span>
 
     /** @return the category spending limit */
     public BigDecimal getLimit() {
-<span class="fc" id="L111">        return limit;</span>
+<span class="fc" id="L127">        return limit;</span>
     }
 
     /** @param limit the category spending limit */
     public void setLimit(final BigDecimal limit) {
-<span class="nc" id="L116">        this.limit = limit;</span>
-<span class="nc" id="L117">    }</span>
+<span class="nc" id="L132">        this.limit = limit;</span>
+<span class="nc" id="L133">    }</span>
 
     /** @return the total spent in the category */
     public BigDecimal getAmountSpent() {
-<span class="fc" id="L121">        return amountSpent;</span>
+<span class="fc" id="L137">        return amountSpent;</span>
     }
 
     /** @param amountSpent the total spent in the category */
     public void setAmountSpent(final BigDecimal amountSpent) {
-<span class="nc" id="L126">        this.amountSpent = amountSpent;</span>
-<span class="nc" id="L127">    }</span>
+<span class="nc" id="L142">        this.amountSpent = amountSpent;</span>
+<span class="nc" id="L143">    }</span>
 
     /** @return the unspent amount remaining */
     public BigDecimal getRemainingAmount() {
-<span class="fc" id="L131">        return remainingAmount;</span>
+<span class="fc" id="L147">        return remainingAmount;</span>
     }
 
     /** @param remainingAmount the unspent amount remaining */
     public void setRemainingAmount(final BigDecimal remainingAmount) {
-<span class="nc" id="L136">        this.remainingAmount = remainingAmount;</span>
-<span class="nc" id="L137">    }</span>
+<span class="nc" id="L152">        this.remainingAmount = remainingAmount;</span>
+<span class="nc" id="L153">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

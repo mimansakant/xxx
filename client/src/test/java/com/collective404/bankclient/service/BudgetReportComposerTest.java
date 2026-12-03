@@ -111,7 +111,7 @@ class BudgetReportComposerTest {
 
         FixedBudgetApiClient(final ServiceReport newReport) {
             super(RestClient.builder().build(), "http://localhost:8080",
-                    "test-key", "test-client");
+                    "test-key");
             report = newReport;
         }
 

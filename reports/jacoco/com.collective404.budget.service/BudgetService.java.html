@@ -203,7 +203,7 @@ public class BudgetService {
 <span class="fc" id="L203">            Budget newBudget = new Budget(</span>
 <span class="fc" id="L204">                UUID.randomUUID().toString(),</span>
 <span class="fc" id="L205">                budgetName.trim(),</span>
-<span class="fc" id="L206">                client.getName()</span>
+<span class="fc" id="L206">                client.getId()</span>
             );
 <span class="fc" id="L208">            allBudgets.add(newBudget);</span>
 <span class="fc" id="L209">            dataStore.writeList(BUDGETS_FILE, allBudgets);</span>

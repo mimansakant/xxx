@@ -7,7 +7,7 @@ This is a separate Spring Boot application and browser client for the budget ser
 - Java 21
 - Maven
 - A running budget service
-- A pre-provisioned service API key and its matching service client ID
+- A pre-provisioned service API key
 
 The service does not issue API keys. Configure one unique key per deployed client instance on the server; do not put it in `app.js`, the browser, or a checked-in properties file.
 
@@ -21,23 +21,33 @@ The client creates these demo users and their personal (not account-linked) budg
 | `harbor.jordan` | `BudgetDemo#2026` | 3 |
 | `harbor.taylor` | `SavingsDemo!26` | 3 |
 
-These are public demo credentials, not production credentials. The budgets belong to the first seeded Harbor Bank service client (`19ecb8c4-776c-4af0-ac41-b490b9408cf6`). To view them, configure `BANK_SERVICE_CLIENT_ID` to that ID and `BANK_SERVICE_API_KEY` to the matching key in `src/main/resources/data/clients.json`. The other seeded service clients and their budgets are available for service API testing, but are not assigned to these client users.
+These are public demo credentials, not production credentials. The budgets belong to the first seeded Harbor Bank service client (`19ecb8c4-776c-4af0-ac41-b490b9408cf6`). To view them, configure `BANK_SERVICE_API_KEY` to the matching key in `src/main/resources/data/clients.json`. The other seeded service clients and their budgets are available for service API testing, but are not assigned to these client users.
 
 ## Run locally
 
 Start the existing budget service from the repository root:
 
-```powershell
+```shell
 mvn spring-boot:run
 ```
 
-In another PowerShell terminal, configure the client instance and start it:
+In another terminal, configure the client instance and start it.
 
-```powershell
-Set-Location client
-$env:BANK_SERVICE_BASE_URL = "http://localhost:8080"
-$env:BANK_SERVICE_API_KEY = "<pre-provisioned-api-key>"
-$env:BANK_SERVICE_CLIENT_ID = "<matching-service-client-id>"
+Linux/macOS:
+
+```bash
+cd client
+export BANK_SERVICE_BASE_URL="http://localhost:8080"
+export BANK_SERVICE_API_KEY="<pre-provisioned-api-key>"
+mvn spring-boot:run
+```
+
+Windows Command Prompt:
+
+```bat
+cd client
+set "BANK_SERVICE_BASE_URL=http://localhost:8080"
+set "BANK_SERVICE_API_KEY=<pre-provisioned-api-key>"
 mvn spring-boot:run
 ```
 
@@ -45,8 +55,8 @@ Open `http://localhost:8081`. The client serves its own UI and makes budget-serv
 
 If budget views report HTTP 401, the service at `BANK_SERVICE_BASE_URL` did
 not recognize the configured API key. Start the service from the repository
-root, make sure the API key and client ID come from the same `clients.json`
-entry, and restart the client after changing environment variables. If port
+root, make sure the API key comes from `src/main/resources/data/clients.json`
+and restart the client after changing environment variables. If port
 8080 is occupied, run the service on another port and point
 `BANK_SERVICE_BASE_URL` at that port.
 

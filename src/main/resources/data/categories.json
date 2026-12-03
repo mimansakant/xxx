@@ -433,6 +433,7 @@
   "id" : "3bed2ba1-29bf-48b3-8886-dfe4600902cd",
   "name" : "ulta",
   "limit" : 350.00
+}, {
   "budgetId" : "9f7386d9-163e-4cfa-bc32-34c4c0755776",
   "id" : "33415ef6-0bd4-48da-a1fa-eafbf67d5d6e",
   "name" : "Bootstrap category",
@@ -447,4 +448,14 @@
   "id" : "22acb8b3-554e-4506-a3e5-98fab6a692c2",
   "name" : "Postman patched category",
   "limit" : 130.75
+}, {
+  "budgetId" : "2b46524f-cb76-4c9f-8bc4-589f6a06b5bb",
+  "id" : "87ec913e-77e3-479c-bc9c-64275391848b",
+  "name" : "Hair",
+  "limit" : 50.00
+}, {
+  "budgetId" : "2b46524f-cb76-4c9f-8bc4-589f6a06b5bb",
+  "id" : "fcd39125-957c-472c-bbce-d20db3789c69",
+  "name" : "nails",
+  "limit" : 100.00
 } ]

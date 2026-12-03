@@ -1,8 +1,8 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-Budget Service,com.collective404.budget.store,BudgetDataStore,31,89,2,2,4,21,3,5,1,5
-Budget Service,com.collective404.budget.model,Purchase,20,33,0,0,10,12,5,6,5,6
+Budget Service,com.collective404.budget.store,BudgetDataStore,30,111,2,4,4,28,3,7,1,6
+Budget Service,com.collective404.budget.model,Purchase,23,33,0,0,12,12,6,6,6,6
 Budget Service,com.collective404.budget.model,Client,0,36,0,0,0,16,0,8,0,8
-Budget Service,com.collective404.budget.model,Budget,0,36,0,0,0,16,0,8,0,8
+Budget Service,com.collective404.budget.model,Budget,0,40,0,0,0,18,0,9,0,9
 Budget Service,com.collective404.budget.model,Category,0,46,0,0,0,20,0,10,0,10
 Budget Service,com.collective404.budget,BudgetApplication,5,0,0,0,2,0,1,0,1,0
 Budget Service,com.collective404.budget.controller,PurchaseController,10,72,4,10,2,21,4,6,0,3
@@ -12,7 +12,7 @@ Budget Service,com.collective404.budget.exception,GlobalExceptionHandler,20,48,8
 Budget Service,com.collective404.budget.exception,BudgetServiceException,10,19,0,0,4,6,1,3,1,3
 Budget Service,com.collective404.budget.exception,ExceptionType,0,60,0,0,0,12,0,4,0,4
 Budget Service,com.collective404.budget.dto,BudgetReportResponse.CategoryReport,0,21,0,0,0,1,0,1,0,1
-Budget Service,com.collective404.budget.dto,CategoryResponse,27,63,0,0,14,21,7,8,7,8
+Budget Service,com.collective404.budget.dto,CategoryResponse,31,71,0,0,16,24,8,9,8,9
 Budget Service,com.collective404.budget.dto,PurchaseDeleteResponse,0,18,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.dto,CategoryUpdateRequest,25,31,0,0,10,14,3,9,3,9
 Budget Service,com.collective404.budget.dto,BudgetReportResponse,0,27,0,0,0,1,0,1,0,1

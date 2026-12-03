@@ -269,7 +269,8 @@ class BudgetServiceTest {
                 eq(BudgetService.CLIENTS_FILE), any()))
                 .thenReturn(List.of(
                         new Client(CLIENT_ID, CLIENT_NAME, API_KEY),
-                        new Client(OTHER_CLIENT_ID, CLIENT_NAME, OTHER_API_KEY)));
+                        new Client(OTHER_CLIENT_ID, CLIENT_NAME,
+                                OTHER_API_KEY)));
         when(dataStore.<Budget>readList(
                 eq(BudgetService.BUDGETS_FILE), any()))
                 .thenReturn(List.of(new Budget(
@@ -284,7 +285,7 @@ class BudgetServiceTest {
         assertAll(
                 () -> assertEquals(403,
                         service.getBudgetReport(BUDGET_ID, API_KEY).status(),
-                        "same-name client cannot read the other client's budget"),
+                "same-name client cannot read the other client's budget"),
                 () -> assertEquals(200,
                         service.getBudgetReport(BUDGET_ID, OTHER_API_KEY)
                                 .status(),
