@@ -433,4 +433,18 @@
   "id" : "3bed2ba1-29bf-48b3-8886-dfe4600902cd",
   "name" : "ulta",
   "limit" : 350.00
+  "budgetId" : "9f7386d9-163e-4cfa-bc32-34c4c0755776",
+  "id" : "33415ef6-0bd4-48da-a1fa-eafbf67d5d6e",
+  "name" : "Bootstrap category",
+  "limit" : 200.00
+}, {
+  "budgetId" : "1c482a2a-37b6-4ba3-a52b-aa0de079560e",
+  "id" : "abc666d0-7f42-459c-af95-cdcf714660cf",
+  "name" : "Bootstrap category",
+  "limit" : 200.00
+}, {
+  "budgetId" : "9f7386d9-163e-4cfa-bc32-34c4c0755776",
+  "id" : "22acb8b3-554e-4506-a3e5-98fab6a692c2",
+  "name" : "Postman patched category",
+  "limit" : 130.75
 } ]

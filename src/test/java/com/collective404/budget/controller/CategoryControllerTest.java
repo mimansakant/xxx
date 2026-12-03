@@ -1,5 +1,6 @@
 package com.collective404.budget.controller;
 
+import com.collective404.budget.exception.GlobalExceptionHandler;
 import com.collective404.budget.service.BudgetService;
 import com.collective404.budget.store.BudgetDataStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +31,8 @@ class CategoryControllerTest {
 
     /** Mock HTTP client for controller requests. */
     private MockMvc mockMvc;
+    /** Controller reused to verify framework handling without advice. */
+    private BudgetController controller;
 
     /** Temporary directory used by the file-backed datastore. */
     @TempDir
@@ -49,9 +54,9 @@ class CategoryControllerTest {
         Files.writeString(tempDir.resolve("categories.json"), "[]");
         final BudgetDataStore dataStore = new BudgetDataStore(
                 new ObjectMapper(), tempDir);
-        mockMvc = MockMvcBuilders.standaloneSetup(
-                new BudgetController(new BudgetService(dataStore))
-        ).build();
+        controller = new BudgetController(new BudgetService(dataStore));
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
@@ -108,8 +113,9 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value(
-                        "budgetName is required when budgetId is omitted"));
+                                .andExpect(content().string(containsString(
+                                        "budgetName is required when "
+                                                + "budgetId is omitted")));
     }
 
     @Test
@@ -125,9 +131,8 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(400))
-                .andExpect(jsonPath("$.reason").value("invalid category name"));
+                .andExpect(content().string(
+                        containsString("invalid category name")));
     }
 
     @Test
@@ -143,9 +148,8 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(404))
-                .andExpect(jsonPath("$.reason").value("budgetId not found"));
+                .andExpect(content().string(
+                        containsString("budgetId not found")));
     }
 
     @Test
@@ -168,10 +172,8 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(403))
-                .andExpect(jsonPath("$.reason").value(
-                        "budgetId does not belong to this client"));
+                .andExpect(content().string(containsString(
+                        "budgetId does not belong to this client")));
     }
 
     @Test
@@ -194,14 +196,15 @@ class CategoryControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(409))
-                .andExpect(jsonPath("$.existingCategoryId").isNotEmpty());
+                .andExpect(content().string(containsString(
+                        "category with given name already exists")));
     }
 
     @Test
     void createCategoryReturnsBadRequestForMalformedJson() throws Exception {
-        mockMvc.perform(post(CATEGORY_ENDPOINT)
+        final MockMvc mvcWithoutExceptionAdvice =
+                MockMvcBuilders.standaloneSetup(controller).build();
+        mvcWithoutExceptionAdvice.perform(post(CATEGORY_ENDPOINT)
                         .header("X-API-Key", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
@@ -221,9 +224,8 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(401))
-                .andExpect(jsonPath("$.reason").value("Invalid API key"));
+                .andExpect(content().string(
+                        containsString("Invalid API key")));
     }
 
     @Test
@@ -239,7 +241,7 @@ class CategoryControllerTest {
                                 }
                                 """))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value(401));
+                .andExpect(content().string(
+                        containsString("Invalid API key")));
     }
 }

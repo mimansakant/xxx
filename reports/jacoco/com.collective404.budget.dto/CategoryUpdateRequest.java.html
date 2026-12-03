@@ -21,7 +21,8 @@ public final class CategoryUpdateRequest {
 
     /** Creates an empty request for JSON deserialization. */
 <span class="fc" id="L23">    public CategoryUpdateRequest() {</span>
-<span class="fc" id="L24">    }</span>
+        // This constructor is intentionally left empty.
+<span class="fc" id="L25">    }</span>
 
     /**
      * Creates a category update request.
@@ -38,62 +39,62 @@ public final class CategoryUpdateRequest {
             final String categoryId,
             final String name,
             final BigDecimal limit
-<span class="nc" id="L41">    ) {</span>
-<span class="nc" id="L42">        this.clientId = clientId;</span>
-<span class="nc" id="L43">        this.budgetId = budgetId;</span>
-<span class="nc" id="L44">        this.categoryId = categoryId;</span>
-<span class="nc" id="L45">        this.name = name;</span>
-<span class="nc" id="L46">        this.limit = limit;</span>
-<span class="nc" id="L47">    }</span>
+<span class="nc" id="L42">    ) {</span>
+<span class="nc" id="L43">        this.clientId = clientId;</span>
+<span class="nc" id="L44">        this.budgetId = budgetId;</span>
+<span class="nc" id="L45">        this.categoryId = categoryId;</span>
+<span class="nc" id="L46">        this.name = name;</span>
+<span class="nc" id="L47">        this.limit = limit;</span>
+<span class="nc" id="L48">    }</span>
 
     /** @return the client ID */
     public String getClientId() {
-<span class="fc" id="L51">        return clientId;</span>
+<span class="nc" id="L52">        return clientId;</span>
     }
 
     /** @param clientId the client ID */
     public void setClientId(final String clientId) {
-<span class="fc" id="L56">        this.clientId = clientId;</span>
-<span class="fc" id="L57">    }</span>
+<span class="nc" id="L57">        this.clientId = clientId;</span>
+<span class="nc" id="L58">    }</span>
 
     /** @return the budget ID */
     public String getBudgetId() {
-<span class="fc" id="L61">        return budgetId;</span>
+<span class="fc" id="L62">        return budgetId;</span>
     }
 
     /** @param budgetId the budget ID */
     public void setBudgetId(final String budgetId) {
-<span class="fc" id="L66">        this.budgetId = budgetId;</span>
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L67">        this.budgetId = budgetId;</span>
+<span class="fc" id="L68">    }</span>
 
     /** @return the category ID */
     public String getCategoryId() {
-<span class="fc" id="L71">        return categoryId;</span>
+<span class="fc" id="L72">        return categoryId;</span>
     }
 
     /** @param categoryId the category ID */
     public void setCategoryId(final String categoryId) {
-<span class="fc" id="L76">        this.categoryId = categoryId;</span>
-<span class="fc" id="L77">    }</span>
+<span class="fc" id="L77">        this.categoryId = categoryId;</span>
+<span class="fc" id="L78">    }</span>
 
     /** @return the replacement category name */
     public String getName() {
-<span class="fc" id="L81">        return name;</span>
+<span class="fc" id="L82">        return name;</span>
     }
 
     /** @param name the replacement category name */
     public void setName(final String name) {
-<span class="fc" id="L86">        this.name = name;</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L87">        this.name = name;</span>
+<span class="fc" id="L88">    }</span>
 
     /** @return the replacement spending limit */
     public BigDecimal getLimit() {
-<span class="fc" id="L91">        return limit;</span>
+<span class="fc" id="L92">        return limit;</span>
     }
 
     /** @param limit the replacement spending limit */
     public void setLimit(final BigDecimal limit) {
-<span class="fc" id="L96">        this.limit = limit;</span>
-<span class="fc" id="L97">    }</span>
+<span class="fc" id="L97">        this.limit = limit;</span>
+<span class="fc" id="L98">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

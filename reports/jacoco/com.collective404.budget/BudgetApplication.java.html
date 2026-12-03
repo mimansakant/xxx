@@ -12,8 +12,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * HideUtilityClassConstructor/DesignForExtension/FinalClass checks are
  * suppressed for this file for that reason.&lt;/p&gt;
  */
-@SpringBootApplication
-<span class="nc" id="L16">public class BudgetApplication {</span>
+@SpringBootApplication(proxyBeanMethods = false)
+public final class BudgetApplication {
+
+    /** private constructor to prevent instantiation. */
+    private BudgetApplication() {
+    }
 
     /**
      * Starts the Budget Service application.
@@ -21,7 +25,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
      * @param args command line arguments
      */
     public static void main(final String[] args) {
-<span class="nc" id="L24">        SpringApplication.run(BudgetApplication.class, args);</span>
-<span class="nc" id="L25">    }</span>
+<span class="nc" id="L28">        SpringApplication.run(BudgetApplication.class, args);</span>
+<span class="nc" id="L29">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

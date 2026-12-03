@@ -5,9 +5,6 @@ import java.math.BigDecimal;
 
 <span class="fc" id="L6">public class PurchaseRequest {</span>
 
-    /** The ID of the client that owns the purchase. */
-    private String clientId;
-
     /** The ID of the budget that owns the purchase. */
     private String budgetId;
 
@@ -21,30 +18,12 @@ import java.math.BigDecimal;
     private String category;
 
     /**
-     * Gets the ID of the client that owns the purchase.
-     *
-     * @return the client ID
-     */
-    public final String getClientId() {
-<span class="fc" id="L29">        return clientId;</span>
-    }
-
-    /**
-     * Sets the ID of the client that owns the purchase.
-     *
-     * @param clientId the client ID
-     */
-    public final void setClientId(final String clientId) {
-<span class="fc" id="L38">        this.clientId = clientId;</span>
-<span class="fc" id="L39">    }</span>
-
-    /**
      * Gets the ID of the budget that owns the purchase.
      *
      * @return the budget ID
      */
     public final String getBudgetId() {
-<span class="fc" id="L47">        return budgetId;</span>
+<span class="fc" id="L26">        return budgetId;</span>
     }
 
     /**
@@ -53,8 +32,8 @@ import java.math.BigDecimal;
      * @param budgetId the budget ID
      */
     public final void setBudgetId(final String budgetId) {
-<span class="fc" id="L56">        this.budgetId = budgetId;</span>
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L35">        this.budgetId = budgetId;</span>
+<span class="fc" id="L36">    }</span>
 
     /**
      * Gets the purchase name.
@@ -62,7 +41,7 @@ import java.math.BigDecimal;
      * @return the purchase name
      */
     public final String getName() {
-<span class="fc" id="L65">        return name;</span>
+<span class="fc" id="L44">        return name;</span>
     }
 
     /**
@@ -71,8 +50,8 @@ import java.math.BigDecimal;
      * @param name the purchase name
      */
     public final void setName(final String name) {
-<span class="fc" id="L74">        this.name = name;</span>
-<span class="fc" id="L75">    }</span>
+<span class="fc" id="L53">        this.name = name;</span>
+<span class="fc" id="L54">    }</span>
 
     /**
      * Gets the purchase amount.
@@ -80,7 +59,7 @@ import java.math.BigDecimal;
      * @return the purchase amount
      */
     public final BigDecimal getAmount() {
-<span class="fc" id="L83">        return amount;</span>
+<span class="fc" id="L62">        return amount;</span>
     }
 
     /**
@@ -89,8 +68,8 @@ import java.math.BigDecimal;
      * @param amount the purchase amount (in dollars up to two decimal points)
      */
     public final void setAmount(final BigDecimal amount) {
-<span class="fc" id="L92">        this.amount = amount;</span>
-<span class="fc" id="L93">    }</span>
+<span class="fc" id="L71">        this.amount = amount;</span>
+<span class="fc" id="L72">    }</span>
 
     /**
      * Gets the name of the category that owns the purchase.
@@ -98,7 +77,7 @@ import java.math.BigDecimal;
      * @return the category name
      */
     public final String getCategory() {
-<span class="nc" id="L101">        return category;</span>
+<span class="fc" id="L80">        return category;</span>
     }
 
     /**
@@ -107,8 +86,8 @@ import java.math.BigDecimal;
      * @param category the category name
      */
     public final void setCategory(final String category) {
-<span class="fc" id="L110">        this.category = category;</span>
-<span class="fc" id="L111">    }</span>
+<span class="fc" id="L89">        this.category = category;</span>
+<span class="fc" id="L90">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

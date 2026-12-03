@@ -6,8 +6,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
+import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BadRequestException;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
+import com.collective404.budget.exception.GlobalExceptionHandler;
+import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,19 +28,18 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
- * HTTP-level tests for {@code DELETE /purchases/{id}}.
+ * HTTP-level tests for the purchase endpoints.
  */
 @ExtendWith(MockitoExtension.class)
 class PurchaseControllerTest {
 
-    /** Query parameter name for the client id. */
-    private static final String CLIENT_PARAM = "clientId";
+    /** Header name for the caller's API key. */
+    private static final String API_KEY_HEADER = "X-API-Key";
+    /** API key of the client under test. */
+    private static final String API_KEY = "client-key";
     /** Query parameter name for the budget id. */
     private static final String BUDGET_PARAM = "budgetId";
 
-    /** Id of the client under test. */
-    private static final String CLIENT_ID =
-            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     /** Id of the budget under test. */
     private static final String BUDGET_ID =
             "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -55,7 +62,9 @@ class PurchaseControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new PurchaseController(purchaseService)).build();
+                new PurchaseController(purchaseService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     private PurchaseDeleteResponse sampleResponse() {
@@ -65,13 +74,49 @@ class PurchaseControllerTest {
     }
 
     @Test
+    void addPurchaseUsesApiKeyHeader() throws Exception {
+        final Purchase purchase = new Purchase(
+                CATEGORY_ID, PURCHASE_ID, "Lunch",
+                new BigDecimal("20.00"), "2026-12-02");
+        when(purchaseService.createPurchase(
+                any(PurchaseRequest.class), eq(API_KEY), eq("Food")))
+                .thenReturn(new PurchaseService.PurchaseCreationResult(
+                        purchase));
+
+        final MvcResult result = mockMvc.perform(post("/purchases")
+                .header(API_KEY_HEADER, API_KEY)
+                .contentType(APPLICATION_JSON)
+                .content("{\"budgetId\":\"" + BUDGET_ID
+                        + "\",\"name\":\"Lunch\",\"amount\":12.50,"
+                        + "\"category\":\"Food\"}")).andReturn();
+
+        assertEquals(201, result.getResponse().getStatus(),
+                "a valid API key should authorize purchase creation");
+    }
+
+    @Test
+    void addPurchaseWithoutApiKeyReturnsBadRequest() throws Exception {
+        final MvcResult result = mockMvc.perform(post("/purchases")
+                .contentType(APPLICATION_JSON)
+                .content("{\"budgetId\":\"" + BUDGET_ID
+                        + "\",\"name\":\"Lunch\",\"amount\":12.50,"
+                        + "\"category\":\"Food\"}")).andReturn();
+
+        assertEquals(
+                "400: Bad request: Missing X-API-Key header",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "the response should report the missing API key");
+    }
+
+    @Test
     void deleteExistingPurchaseReturnsOk() throws Exception {
         when(purchaseService.deletePurchase(
-                eq(CLIENT_ID), eq(BUDGET_ID), eq(PURCHASE_ID)))
+                eq(API_KEY), eq(BUDGET_ID), eq(PURCHASE_ID)))
                 .thenReturn(sampleResponse());
 
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
-                .param(CLIENT_PARAM, CLIENT_ID)
+                .header(API_KEY_HEADER, API_KEY)
                 .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
 
         assertEquals(200, result.getResponse().getStatus(),
@@ -81,11 +126,11 @@ class PurchaseControllerTest {
     @Test
     void deleteResponseContainsRecalculatedTotals() throws Exception {
         when(purchaseService.deletePurchase(
-                eq(CLIENT_ID), eq(BUDGET_ID), eq(PURCHASE_ID)))
+                eq(API_KEY), eq(BUDGET_ID), eq(PURCHASE_ID)))
                 .thenReturn(sampleResponse());
 
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
-                .param(CLIENT_PARAM, CLIENT_ID)
+                .header(API_KEY_HEADER, API_KEY)
                 .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
 
         assertTrue(result.getResponse().getContentAsString()
@@ -94,12 +139,15 @@ class PurchaseControllerTest {
     }
 
     @Test
-    void deleteMissingPurchaseReturnsNotFound() throws Exception {
+    void deleteMissingPurchasePropagatesNotFoundException() throws Exception {
         when(purchaseService.deletePurchase(any(), any(), any()))
-                .thenReturn(null);
+                .thenThrow(new BudgetServiceException(
+                        "Purchase " + PURCHASE_ID + " not found in budget "
+                                + BUDGET_ID,
+                        ExceptionType.NOTFOUND_EX));
 
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
-                .param(CLIENT_PARAM, CLIENT_ID)
+                .header(API_KEY_HEADER, API_KEY)
                 .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
 
         assertEquals(404, result.getResponse().getStatus(),
@@ -107,9 +155,27 @@ class PurchaseControllerTest {
     }
 
     @Test
+    void deletingFromAnotherClientsBudgetReturnsForbidden() throws Exception {
+        when(purchaseService.deletePurchase(any(), any(), any()))
+                .thenThrow(new BudgetServiceException(
+                        "Client cannot access this budget",
+                        ExceptionType.FORBIDDEN_EX));
+
+        final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
+                .header(API_KEY_HEADER, API_KEY)
+                .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
+
+        assertEquals(
+                "403: Forbidden request: Client cannot access this budget",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "the response should report the forbidden budget access");
+    }
+
+    @Test
     void deleteWithInvalidPurchaseIdReturnsBadRequest() throws Exception {
         final MvcResult result = mockMvc.perform(delete("/purchases/not-a-uuid")
-                .param(CLIENT_PARAM, CLIENT_ID)
+                .header(API_KEY_HEADER, API_KEY)
                 .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
 
         assertEquals(400, result.getResponse().getStatus(),
@@ -117,12 +183,31 @@ class PurchaseControllerTest {
     }
 
     @Test
-    void deleteWithInvalidClientIdReturnsBadRequest() throws Exception {
+    void deleteWithInvalidApiKeyReturnsBadRequest() throws Exception {
+        when(purchaseService.deletePurchase(
+                eq("invalid-key"), eq(BUDGET_ID), eq(PURCHASE_ID)))
+                .thenThrow(new BadRequestException("Invalid API key"));
+
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
-                .param(CLIENT_PARAM, "not-a-uuid")
+                .header(API_KEY_HEADER, "invalid-key")
                 .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
 
-        assertEquals(400, result.getResponse().getStatus(),
-                "a non-UUID clientId should return 400");
+        assertEquals(
+                "400: Bad request: Invalid API key",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "the response should identify the invalid API key");
+    }
+
+    @Test
+    void deleteWithoutApiKeyReturnsBadRequest() throws Exception {
+        final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
+                .param(BUDGET_PARAM, BUDGET_ID)).andReturn();
+
+        assertEquals(
+                "400: Bad request: Missing X-API-Key header",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "the response should identify the missing API key");
     }
 }

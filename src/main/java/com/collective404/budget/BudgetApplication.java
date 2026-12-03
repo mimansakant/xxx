@@ -12,8 +12,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * HideUtilityClassConstructor/DesignForExtension/FinalClass checks are
  * suppressed for this file for that reason.</p>
  */
-@SpringBootApplication
-public class BudgetApplication {
+@SpringBootApplication(proxyBeanMethods = false)
+public final class BudgetApplication {
+
+    /** private constructor to prevent instantiation. */
+    private BudgetApplication() {
+    }
 
     /**
      * Starts the Budget Service application.

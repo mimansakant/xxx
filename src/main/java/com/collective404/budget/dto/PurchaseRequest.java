@@ -5,9 +5,6 @@ import java.math.BigDecimal;
 
 public class PurchaseRequest {
 
-    /** The ID of the client that owns the purchase. */
-    private String clientId;
-
     /** The ID of the budget that owns the purchase. */
     private String budgetId;
 
@@ -19,24 +16,6 @@ public class PurchaseRequest {
 
     /** The name of the category that owns the purchase. */
     private String category;
-
-    /**
-     * Gets the ID of the client that owns the purchase.
-     *
-     * @return the client ID
-     */
-    public final String getClientId() {
-        return clientId;
-    }
-
-    /**
-     * Sets the ID of the client that owns the purchase.
-     *
-     * @param clientId the client ID
-     */
-    public final void setClientId(final String clientId) {
-        this.clientId = clientId;
-    }
 
     /**
      * Gets the ID of the budget that owns the purchase.

@@ -1,0 +1,147 @@
+{
+  "info": {
+    "_postman_id": "4b9e8ca0-1907-4a2d-b716-a41ef4c196e1",
+    "name": "PATCH /budget/category",
+    "description": "Set apiKey and budgetId in the active environment. Run the POST /budget/category collection first to create a category and populate categoryId, or set categoryId manually.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Update category successfully (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Postman patched category\",\n  \"limit\": 130.75\n}"
+        },
+        "url": "{{baseUrl}}/budget/category"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('updated category details', () => { pm.expect(body.id).to.eql(pm.environment.get('categoryId')); pm.expect(body.name).to.eql('Postman patched category'); pm.expect(body.limit).to.eql(130.75); });",
+              "pm.test('spending amounts are returned', () => { pm.expect(body.amountSpent).to.be.a('number'); pm.expect(body.remainingAmount).to.be.a('number'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nonexistent API key (401)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-API-Key", "value": "invalid-postman-api-key" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Unauthorized update\"\n}"
+        },
+        "url": "{{baseUrl}}/budget/category"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));",
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('Invalid API key'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nonexistent budget (404)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"00000000-0000-0000-0000-000000000000\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Unknown budget update\"\n}"
+        },
+        "url": "{{baseUrl}}/budget/category"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('budgetId not found'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nonexistent category (404)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"Unknown category update\"\n}"
+        },
+        "url": "{{baseUrl}}/budget/category"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('categoryId not found'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid category name (400)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-API-Key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"budgetId\": \"{{budgetId}}\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"123!@#\"\n}"
+        },
+        "url": "{{baseUrl}}/budget/category"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('error reason', () => pm.expect(pm.response.text()).to.include('invalid category name'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}

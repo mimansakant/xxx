@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
  * a malformed input, missing parameters.
  */
 
-public final class BadRequestException extends Exception {
+public final class BadRequestException extends RuntimeException {
 
     /** The default base message. */
     private static final String BASE = "Bad request";

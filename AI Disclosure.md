@@ -34,11 +34,27 @@ add some postman tests for the post /budget/category endpoint to @post-category.
 ```
 okay. i did some online research and the internet says @local.postman_environment.json should store and run environment-specific variables like local server URLs, API keys, and test credentials. HOWEVER as its not good to commit secrets, I would like you to edit the file to make it a template file. So it holds variables and such that @post-category.postman_collection.json and @get-budget.postman_collection.json need to run. Please edit it for me accordingly!
 ```
-
 - Changed all endpoints as needed after changing POST /budget/category to store a budget with a client's name instead of a client's X-API-KEY (25k tokens)
-
 ```
 edit @BudgetService.java, @BudgetController.java with the following knowledge: when a new budget is created it stores the client's name instead of the client's api token. Then when we want to check that the given api token (for request) matches the one owning the budget, we must use the client's name to go into the clients.json datastore to get that client's x api token for comparison. Use @clients.json as a reference to how client information is stored. You may also need to edit test cases so they still run as expected
+```
+- Mapped out where I would need to change code to use exceptions rather then Maps + Updated test cases so they would use this new return format using following prompts
+```
+i recently merged a branch that created exceptions. Look at the code base and tell me what files will need to be changed to use these exceptions (and which functions in the files), then tell me what other files would need to be changed in response to the exceptions being used instead. The type of error (like 400, 404, etc) for each path should never change. do NOT edit any code (13k tokens)
+
+Now change test cases that relied on the old return format of createCategory and updatecategory. i updated the to now throw runtime exceptions instead of return maps. WHAT the tests check for logically should not change, merely the manner in which they check it should, as they no longer need to parse maps (24k tokens)
+```
+- Edited updateCategory code to use apiKey like the createCategory function does (4k tokens)
+```
+edit the code in the updateCategory function so that it uses an apiKey instead of clientId, similar to how createCategory's logic does so. One such change is changing the input to be apiKey instead of clientId. Another such change is ensure api key is valid before doing any other operations, Any other changes you can make to this file alone to ensure that updateCategory reflects this new functionality, do so
+```
+- Edited postman tests for post /category and created postman tests for patch /category (6k tokens)
+```
+now edit the postman tests in post-category.postman_collection.json according to the new return values of the POST category endpoint. ALSO create a postman collection for PATCH category endpoint, with at least 5 test cases, covering at least 1) success, 2) failure due to nonexistent api key, 3) failure due to non existent budget/category, 4) failure due to tryna update with bad value
+```
+- Added documentation for postman collections (7k tokens)
+```
+create a new md file called POSTMAN.md that details how to run the postman collection (on linux/macOS and windows cmd line) and what needs to be downloaded as well
 ```
 
 - Understanding then fixing merge conflicts in delete-purchases-iter2, understanding then fixing Mockito stubbing warnings (34k tokens). User prompts in order shown below
@@ -66,6 +82,18 @@ then what could i do to these tests to stop this strict stubbing warning w/o jus
 
 okay now you are allowed to change code as you mentioned in the first solution
 
+```
+- Edited purchase code to use custom exceptions, return records, use apiKey instead of clientId, and increased error throwing logic in deletePurchase. User prompts in order shown below
+```
+edit the createPurchase code in both PurchaseService.java
+ and PurchaseController.java
+ so that it throws our team's custom exceptions instead of ResponseStatusException, AND so it returns a record (like createCategory and updateCategory currently do). The code of errors thrown should remain the same (6k tokens)
+
+now edit the deletePurchase code in both locations so that it throws our team's custom exceptions from the service instead of returning null AND so it returns a record on success. The controller should propogate as the budget controller does (9k tokens)
+
+i didnt realize it [the deletePurchase logic] only threw a 404 not found error. Change its code (and add more test cases if need be) so that error codes/messages match the error better (for example, a missing apiKey or malformed one should be bad request. trying to delete a purchase from a plan the client has no access to should give a forbidden error) (16k tokens)
+
+now edit the purchase controller & service code to use apiKey instead of clientId, similar to how the budget code uses it, as that is what we are using going forward (20k tokens)
 ```
 
 - Creating the client, alongside debugging it (token counts listed per prompt)

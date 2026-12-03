@@ -219,10 +219,12 @@ subsequent reports.
 
 ### `POST /purchases` — Add a purchase
 
-The caller provides a client ID, budget ID, purchase name, positive amount,
-and category.
+The caller provides their API key in the `X-API-Key` header and a budget ID,
+purchase name, positive amount, and category in the request body.
 
-- The client and budget must exist, and the budget must belong to the client.
+- The API key must identify a client, and the budget must belong to that
+  client.
+- A missing or invalid API key returns **400 Bad Request**.
 - The amount must be positive and have no more than two decimal places.
 - A matching category in the budget receives the purchase. If no category
   matches, the purchase is counted under Miscellaneous.
@@ -236,16 +238,20 @@ remaining, and percentage-used amounts for its category (or Miscellaneous).
 
 ### `DELETE /purchases/{id}` — Delete a purchase
 
-The caller provides their client ID and budget ID; the purchase ID is supplied
-in the URL path. There is no request body.
+The caller provides their API key in the `X-API-Key` header and the budget ID
+as a query parameter; the purchase ID is supplied in the URL path. There is no
+request body.
 
 - The purchase must exist and belong to the specified client and budget.
 - Success returns **200 OK** with the deleted purchase's ID, amount, and
   category, plus recalculated spent and remaining amounts for that category
   (or Miscellaneous).
-- Missing or invalid identifiers return **400 Bad Request**. A missing client,
-  budget, or purchase, or a purchase that does not belong to the caller and
-  budget, returns **404 Not Found** with an error message.
+- A missing or invalid API key, or a missing or malformed budget or purchase
+  ID, returns **400 Bad Request**.
+- An unknown budget or purchase returns **404 Not Found** with a specific
+  error message.
+- A budget that belongs to another client returns **403 Forbidden** with an
+  error message.
 - An unavailable datastore returns **500 Internal Server Error** with an
   error message.
 - The first successful request deletes the purchase. Repeating the request
