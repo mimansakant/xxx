@@ -36,6 +36,14 @@ class CategoryServiceTest {
     private static final String CLIENT_ID = "client-1";
     /** Name of the budget-owning client. */
     private static final String CLIENT_NAME = "Client One";
+    /** ID of the test budget. */
+    private static final String BUDGET_ID = "budget-1";
+    /** Name of the test category. */
+    private static final String CATEGORY_NAME = "Groceries";
+    /** Name used for category validation tests. */
+    private static final String FOOD_CATEGORY_NAME = "Food";
+    /** Standard test limit string. */
+    private static final String TEST_LIMIT = "20.00";
 
     /** JSON mapper used to verify persisted data. */
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -69,13 +77,13 @@ class CategoryServiceTest {
     void createsAndPersistsCategoryWithValidLimit() throws Exception {
         final BudgetService.CategoryCreationResult result =
                 service.createCategory(
-                API_KEY, "budget-1", null,
-                "Groceries", new BigDecimal("23.45"));
+                API_KEY, BUDGET_ID, null,
+                CATEGORY_NAME, new BigDecimal("23.45"));
 
         final Category category = result.category();
         assertNotNull(category);
-        assertEquals("budget-1", category.getBudgetId());
-        assertEquals("Groceries", category.getName());
+        assertEquals(BUDGET_ID, category.getBudgetId());
+        assertEquals(CATEGORY_NAME, category.getName());
         assertEquals(new BigDecimal("23.45"), category.getLimit());
         assertEquals(category.getId(), readCategories().get(0).getId());
     }
@@ -84,13 +92,13 @@ class CategoryServiceTest {
     void rejectsCaseInsensitiveDuplicateButAllowsSameNameInAnotherBudget()
             throws Exception {
         service.createCategory(
-                API_KEY, "budget-1", null,
-                "Groceries", new BigDecimal("20.00"));
+                API_KEY, BUDGET_ID, null,
+                CATEGORY_NAME, new BigDecimal(TEST_LIMIT));
 
         final BudgetServiceException duplicate = assertThrows(
                 BudgetServiceException.class,
                 () -> service.createCategory(
-                        API_KEY, "budget-1", null,
+                        API_KEY, BUDGET_ID, null,
                         "gROCERIES", new BigDecimal("30.00")));
         final BudgetService.CategoryCreationResult otherBudget =
                 service.createCategory(
@@ -116,8 +124,8 @@ class CategoryServiceTest {
         assertEquals(3, savedBudgets.size());
         assertTrue(savedBudgets.stream().anyMatch(budget ->
                 budget.getId().equals(category.getBudgetId())
-                        && budget.getName().equals("Home")
-                        && budget.getClientName().equals(CLIENT_ID)));
+                        && "Home".equals(budget.getName())
+                                && CLIENT_ID.equals(budget.getClientName())));
         assertEquals("Home", result.budgetName());
         assertEquals(category.getId(), readCategories().get(0).getId());
     }
@@ -127,49 +135,50 @@ class CategoryServiceTest {
         final BudgetServiceException unknownClient = assertThrows(
                 BudgetServiceException.class,
                 () -> service.createCategory(
-                        "missing-client", "budget-1", null, "Food",
-                        new BigDecimal("20.00")));
+                        "missing-client", BUDGET_ID, null, FOOD_CATEGORY_NAME,
+                        new BigDecimal(TEST_LIMIT)));
         assertEquals(401, unknownClient.getStatus().value());
 
         final BudgetServiceException unknownBudget = assertThrows(
                 BudgetServiceException.class,
                 () -> service.createCategory(
-                        API_KEY, "missing-budget", null, "Food",
-                        new BigDecimal("20.00")));
+                        API_KEY, "missing-budget", null, FOOD_CATEGORY_NAME,
+                        new BigDecimal(TEST_LIMIT)));
         assertEquals(404, unknownBudget.getStatus().value());
 
         final BudgetServiceException missingApiKey = assertThrows(
                 BudgetServiceException.class,
                 () -> service.createCategory(
-                        null, "budget-1", null, "Food",
-                        new BigDecimal("20.00")));
+                        null, BUDGET_ID, null, FOOD_CATEGORY_NAME,
+                        new BigDecimal(TEST_LIMIT)));
         assertEquals(401, missingApiKey.getStatus().value());
 
         final BadRequestException invalidName = assertThrows(
                 BadRequestException.class,
                 () -> service.createCategory(
-                        API_KEY, "budget-1", null, "123!@#",
-                        new BigDecimal("20.00")));
+                        API_KEY, BUDGET_ID, null, "123!@#",
+                        new BigDecimal(TEST_LIMIT)));
         assertEquals(400, invalidName.getStatus().value());
 
         final BadRequestException zeroLimit = assertThrows(
                 BadRequestException.class,
                 () -> service.createCategory(
-                        API_KEY, "budget-1", null, "Food", BigDecimal.ZERO));
+                        API_KEY, BUDGET_ID, null, FOOD_CATEGORY_NAME,
+                        BigDecimal.ZERO));
         assertEquals(400, zeroLimit.getStatus().value());
 
         final BadRequestException negativeLimit = assertThrows(
                 BadRequestException.class,
                 () -> service.createCategory(
-                        API_KEY, "budget-1", null, "Food",
+                        API_KEY, BUDGET_ID, null, FOOD_CATEGORY_NAME,
                         new BigDecimal("-1.00")));
         assertEquals(400, negativeLimit.getStatus().value());
 
         final BadRequestException missingBudgetName = assertThrows(
                 BadRequestException.class,
                 () -> service.createCategory(
-                        API_KEY, null, null, "Food",
-                        new BigDecimal("20.00")));
+                        API_KEY, null, null, FOOD_CATEGORY_NAME,
+                        new BigDecimal(TEST_LIMIT)));
         assertEquals(400, missingBudgetName.getStatus().value());
         assertTrue(readCategories().isEmpty());
     }
@@ -186,8 +195,8 @@ class CategoryServiceTest {
         final BudgetServiceException exception = assertThrows(
                 BudgetServiceException.class,
                 () -> service.createCategory(
-                        API_KEY, "budget-1", null,
-                        "Food", new BigDecimal("20.00")));
+                        API_KEY, BUDGET_ID, null,
+                        FOOD_CATEGORY_NAME, new BigDecimal(TEST_LIMIT)));
 
         assertEquals(403, exception.getStatus().value());
         assertTrue(exception.getMessage().contains(
@@ -197,15 +206,14 @@ class CategoryServiceTest {
 
     @Test
     void concurrentRequestsForSameCategoryCreateOnlyOne() throws Exception {
-        final ExecutorService executor = Executors.newFixedThreadPool(2);
         final CountDownLatch start = new CountDownLatch(1);
-        try {
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
             final Future<BudgetService.CategoryCreationResult> first =
                     executor.submit(() -> {
                 start.await();
                 return service.createCategory(
-                        API_KEY, "budget-1", null, "Groceries",
-                        new BigDecimal("20.00"));
+                        API_KEY, BUDGET_ID, null, CATEGORY_NAME,
+                        new BigDecimal(TEST_LIMIT));
             });
             final Future<BudgetService.CategoryCreationResult> second =
                     executor.submit(() -> {
@@ -234,8 +242,6 @@ class CategoryServiceTest {
             assertEquals(1, successes);
             assertEquals(1, conflicts);
             assertEquals(1, readCategories().size());
-        } finally {
-            executor.shutdownNow();
         }
     }
 

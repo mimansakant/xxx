@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
  */
 
 public final class BadRequestException extends RuntimeException {
+    /** Serial version identifier. */
+    private static final long serialVersionUID = 1L;
 
     /** The default base message. */
     private static final String BASE = &quot;Bad request&quot;;
@@ -20,9 +22,9 @@ public final class BadRequestException extends RuntimeException {
      * details.
      */
     public BadRequestException() {
-<span class="nc" id="L23">        super();</span>
-<span class="nc" id="L24">        this.message = BASE;</span>
-<span class="nc" id="L25">    }</span>
+<span class="nc" id="L25">        super();</span>
+<span class="nc" id="L26">        this.message = BASE;</span>
+<span class="nc" id="L27">    }</span>
 
     /**
      * Constructs a BadRequestException with details regarding the cause of
@@ -32,9 +34,9 @@ public final class BadRequestException extends RuntimeException {
      *               exception
      */
     public BadRequestException(final String detail) {
-<span class="fc" id="L35">        super();</span>
-<span class="fc" id="L36">        this.message = BASE + &quot;: &quot; + detail;</span>
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L37">        super();</span>
+<span class="fc" id="L38">        this.message = BASE + &quot;: &quot; + detail;</span>
+<span class="fc" id="L39">    }</span>
 
     /**
      * Gets the HTTP status code for a bad request.
@@ -42,7 +44,7 @@ public final class BadRequestException extends RuntimeException {
      * @return HTTP bad request status code
      */
     public HttpStatus getStatus() {
-<span class="fc" id="L45">        return HttpStatus.BAD_REQUEST;</span>
+<span class="fc" id="L47">        return HttpStatus.BAD_REQUEST;</span>
     }
 
     /**
@@ -52,7 +54,7 @@ public final class BadRequestException extends RuntimeException {
      */
     @Override
     public String getMessage() {
-<span class="fc" id="L55">        return message;</span>
+<span class="fc" id="L57">        return message;</span>
     }
 
 }

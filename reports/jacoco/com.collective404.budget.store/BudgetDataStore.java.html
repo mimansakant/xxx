@@ -94,7 +94,7 @@ public final class BudgetDataStore {
             } else {
 <span class="fc" id="L95">                records = objectMapper.readValue(filePath.toFile(), typeRef);</span>
             }
-<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (&quot;budgets.json&quot;.equals(fileName)) {</span>
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">            if (&quot;budgets.json&quot;.equals(fileName) &amp;&amp; LOGGER.isInfoEnabled()) {</span>
 <span class="fc" id="L98">                LOGGER.info(&quot;Read {} budget records from {}&quot;,</span>
 <span class="fc" id="L99">                        records.size(), filePath);</span>
             }

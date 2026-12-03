@@ -26,6 +26,16 @@ class CategoryControllerTest {
 
     /** Category creation endpoint. */
     private static final String CATEGORY_ENDPOINT = "/budget/category";
+    /** Header containing the API key. */
+    private static final String API_KEY_HEADER = "X-API-Key";
+    /** Valid category payload used by controller tests. */
+    private static final String CATEGORY_REQUEST = """
+            {
+              "budgetId": "budget-1",
+              "name": "Groceries",
+              "limit": 125.50
+            }
+            """;
     /** API key of the client in the fixture. */
     private static final String API_KEY = "api-key-1";
 
@@ -63,15 +73,9 @@ class CategoryControllerTest {
     void createCategoryReturnsCreatedCategoryWithInitialAmounts()
             throws Exception {
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "budgetId": "budget-1",
-                                  "name": "Groceries",
-                                  "limit": 125.50
-                                }
-                                """))
+                        .content(CATEGORY_REQUEST))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.budgetId").value("budget-1"))
@@ -86,7 +90,7 @@ class CategoryControllerTest {
     void createCategoryCreatesNamedBudgetWhenBudgetIdIsOmitted()
             throws Exception {
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -104,7 +108,7 @@ class CategoryControllerTest {
     void createCategoryRequiresBudgetNameWhenBudgetIdIsOmitted()
             throws Exception {
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -121,7 +125,7 @@ class CategoryControllerTest {
     @Test
     void createCategoryReturnsBadRequestForInvalidInput() throws Exception {
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -138,7 +142,7 @@ class CategoryControllerTest {
     @Test
     void createCategoryReturnsNotFoundForUnknownBudget() throws Exception {
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -162,7 +166,7 @@ class CategoryControllerTest {
         );
 
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -187,12 +191,12 @@ class CategoryControllerTest {
                 }
                 """;
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated());
         mockMvc.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isConflict())
@@ -205,7 +209,7 @@ class CategoryControllerTest {
         final MockMvc mvcWithoutExceptionAdvice =
                 MockMvcBuilders.standaloneSetup(controller).build();
         mvcWithoutExceptionAdvice.perform(post(CATEGORY_ENDPOINT)
-                        .header("X-API-Key", API_KEY)
+                        .header(API_KEY_HEADER, API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
                 .andExpect(status().isBadRequest());

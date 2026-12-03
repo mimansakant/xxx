@@ -62,20 +62,21 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
      * @return a string with available details of the exception, if any
      */
     private static String makeExceptionBody(final Exception e) {
-<span class="fc" id="L65">        String base = &quot;An unexpected error occurred&quot;;</span>
-<span class="fc" id="L66">        String message = e.getMessage();</span>
-<span class="fc" id="L67">        Throwable cause = e.getCause();</span>
-<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        if (message != null &amp;&amp; !message.isBlank()) {</span>
-<span class="fc" id="L69">            base += &quot;: &quot; + message;</span>
-<span class="nc bnc" id="L70" title="All 2 branches missed.">        } else if (cause != null) {</span>
-<span class="nc" id="L71">            String causeMessage = cause.getMessage();</span>
-<span class="nc bnc" id="L72" title="All 4 branches missed.">            if (causeMessage != null &amp;&amp; !causeMessage.isBlank()) {</span>
-<span class="nc" id="L73">                base += &quot;: &quot; + causeMessage;</span>
+<span class="fc" id="L65">        final StringBuilder base = new StringBuilder(</span>
+                &quot;An unexpected error occurred&quot;);
+<span class="fc" id="L67">        String message = e.getMessage();</span>
+<span class="fc" id="L68">        Throwable cause = e.getCause();</span>
+<span class="pc bpc" id="L69" title="2 of 4 branches missed.">        if (message != null &amp;&amp; !message.isBlank()) {</span>
+<span class="fc" id="L70">            base.append(&quot;: &quot;).append(message);</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        } else if (cause != null) {</span>
+<span class="nc" id="L72">            String causeMessage = cause.getMessage();</span>
+<span class="nc bnc" id="L73" title="All 4 branches missed.">            if (causeMessage != null &amp;&amp; !causeMessage.isBlank()) {</span>
+<span class="nc" id="L74">                base.append(&quot;: &quot;).append(causeMessage);</span>
             } else {
-<span class="nc" id="L75">                base += &quot;: &quot; + cause.getLocalizedMessage();</span>
+<span class="nc" id="L76">                base.append(&quot;: &quot;).append(cause.getLocalizedMessage());</span>
             }
         }
-<span class="fc" id="L78">        return base;</span>
+<span class="fc" id="L79">        return base.toString();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

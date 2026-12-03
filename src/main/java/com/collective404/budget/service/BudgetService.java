@@ -345,16 +345,6 @@ public class BudgetService {
         return null;
     }
 
-    private boolean budgetBelongsToClient(
-            final Budget budget,
-            final Client client
-    ) {
-        final String budgetOwner = budget.getClientName();
-        return budgetOwner != null
-                && (budgetOwner.equalsIgnoreCase(client.getName())
-                    || budgetOwner.equalsIgnoreCase(client.getId()));
-    }
-
     private boolean budgetBelongsToApiKey(
             final Budget budget,
             final String apiKey,

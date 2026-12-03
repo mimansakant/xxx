@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
  */
 
 public final class BudgetServiceException extends RuntimeException {
+    /** Serial version identifier. */
+    private static final long serialVersionUID = 1L;
 
     /** The exception type of this exception. */
     private final ExceptionType type;
@@ -20,10 +22,10 @@ public final class BudgetServiceException extends RuntimeException {
      * @param type the type of exception
      */
     public BudgetServiceException(final ExceptionType type) {
-<span class="nc" id="L23">        super();</span>
-<span class="nc" id="L24">        this.type = type;</span>
-<span class="nc" id="L25">        this.message = type.getBaseMessage();</span>
-<span class="nc" id="L26">    }</span>
+<span class="nc" id="L25">        super();</span>
+<span class="nc" id="L26">        this.type = type;</span>
+<span class="nc" id="L27">        this.message = type.getBaseMessage();</span>
+<span class="nc" id="L28">    }</span>
 
     /**
      * Constructs a runtime exception of the given type with a detail message.
@@ -35,10 +37,10 @@ public final class BudgetServiceException extends RuntimeException {
             final String detail,
             final ExceptionType type
     ) {
-<span class="fc" id="L38">        super();</span>
-<span class="fc" id="L39">        this.type = type;</span>
-<span class="fc" id="L40">        this.message = type.getBaseMessage() + &quot;: &quot; + detail;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L40">        super();</span>
+<span class="fc" id="L41">        this.type = type;</span>
+<span class="fc" id="L42">        this.message = type.getBaseMessage() + &quot;: &quot; + detail;</span>
+<span class="fc" id="L43">    }</span>
 
     /**
      * Gets the message of the exception.
@@ -47,7 +49,7 @@ public final class BudgetServiceException extends RuntimeException {
      */
     @Override
     public String getMessage() {
-<span class="fc" id="L50">        return message;</span>
+<span class="fc" id="L52">        return message;</span>
     }
 
     /**
@@ -56,7 +58,7 @@ public final class BudgetServiceException extends RuntimeException {
      * @return the HTTP status code
      */
     public HttpStatus getStatus() {
-<span class="fc" id="L59">        return this.type.getStatus();</span>
+<span class="fc" id="L61">        return this.type.getStatus();</span>
     }
 
 }

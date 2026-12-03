@@ -345,63 +345,53 @@ public class BudgetService {
 <span class="fc" id="L345">        return null;</span>
     }
 
-    private boolean budgetBelongsToClient(
-            final Budget budget,
-            final Client client
-    ) {
-<span class="nc" id="L352">        final String budgetOwner = budget.getClientName();</span>
-<span class="nc bnc" id="L353" title="All 2 branches missed.">        return budgetOwner != null</span>
-<span class="nc bnc" id="L354" title="All 2 branches missed.">                &amp;&amp; (budgetOwner.equalsIgnoreCase(client.getName())</span>
-<span class="nc bnc" id="L355" title="All 2 branches missed.">                    || budgetOwner.equalsIgnoreCase(client.getId()));</span>
-    }
-
     private boolean budgetBelongsToApiKey(
             final Budget budget,
             final String apiKey,
             final List&lt;Client&gt; clients
     ) {
-<span class="fc" id="L363">        final String budgetOwner = budget.getClientName();</span>
-<span class="pc bpc" id="L364" title="1 of 4 branches missed.">        if (budgetOwner == null || clients == null) {</span>
-<span class="fc" id="L365">            return false;</span>
+<span class="fc" id="L353">        final String budgetOwner = budget.getClientName();</span>
+<span class="pc bpc" id="L354" title="1 of 4 branches missed.">        if (budgetOwner == null || clients == null) {</span>
+<span class="fc" id="L355">            return false;</span>
         }
-<span class="fc bfc" id="L367" title="All 2 branches covered.">        for (final Client client : clients) {</span>
-<span class="pc bpc" id="L368" title="1 of 2 branches missed.">            if (client.getName() != null</span>
-<span class="fc bfc" id="L369" title="All 2 branches covered.">                    &amp;&amp; budgetOwner.equalsIgnoreCase(client.getName())) {</span>
-<span class="fc" id="L370">                return apiKey.equals(client.getApiKey());</span>
+<span class="fc bfc" id="L357" title="All 2 branches covered.">        for (final Client client : clients) {</span>
+<span class="pc bpc" id="L358" title="1 of 2 branches missed.">            if (client.getName() != null</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">                    &amp;&amp; budgetOwner.equalsIgnoreCase(client.getName())) {</span>
+<span class="fc" id="L360">                return apiKey.equals(client.getApiKey());</span>
             }
-<span class="fc" id="L372">        }</span>
-<span class="fc bfc" id="L373" title="All 2 branches covered.">        for (final Client client : clients) {</span>
-<span class="pc bpc" id="L374" title="1 of 2 branches missed.">            if (client.getId() != null</span>
-<span class="fc bfc" id="L375" title="All 2 branches covered.">                    &amp;&amp; budgetOwner.equalsIgnoreCase(client.getId())) {</span>
-<span class="fc" id="L376">                return apiKey.equals(client.getApiKey());</span>
+<span class="fc" id="L362">        }</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">        for (final Client client : clients) {</span>
+<span class="pc bpc" id="L364" title="1 of 2 branches missed.">            if (client.getId() != null</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">                    &amp;&amp; budgetOwner.equalsIgnoreCase(client.getId())) {</span>
+<span class="fc" id="L366">                return apiKey.equals(client.getApiKey());</span>
             }
-<span class="fc" id="L378">        }</span>
-<span class="fc" id="L379">        return false;</span>
+<span class="fc" id="L368">        }</span>
+<span class="fc" id="L369">        return false;</span>
     }
 
     private Budget findBudget(final String budgetId) throws IOException {
-<span class="fc" id="L383">        final List&lt;Budget&gt; budgets = dataStore.readList(</span>
-<span class="fc" id="L384">                BUDGETS_FILE, new TypeReference&lt;List&lt;Budget&gt;&gt;() { });</span>
-<span class="fc bfc" id="L385" title="All 2 branches covered.">        if (budgets != null) {</span>
-<span class="fc bfc" id="L386" title="All 2 branches covered.">            for (final Budget budget : budgets) {</span>
-<span class="fc bfc" id="L387" title="All 2 branches covered.">                if (budgetId.equals(budget.getId())) {</span>
-<span class="fc" id="L388">                    return budget;</span>
+<span class="fc" id="L373">        final List&lt;Budget&gt; budgets = dataStore.readList(</span>
+<span class="fc" id="L374">                BUDGETS_FILE, new TypeReference&lt;List&lt;Budget&gt;&gt;() { });</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">        if (budgets != null) {</span>
+<span class="fc bfc" id="L376" title="All 2 branches covered.">            for (final Budget budget : budgets) {</span>
+<span class="fc bfc" id="L377" title="All 2 branches covered.">                if (budgetId.equals(budget.getId())) {</span>
+<span class="fc" id="L378">                    return budget;</span>
                 }
-<span class="fc" id="L390">            }</span>
+<span class="fc" id="L380">            }</span>
         }
-<span class="fc" id="L392">        return null;</span>
+<span class="fc" id="L382">        return null;</span>
     }
 
     private List&lt;Category&gt; readCategories() throws IOException {
-<span class="fc" id="L396">        final List&lt;Category&gt; categories = dataStore.readList(</span>
-<span class="fc" id="L397">                CATEGORIES_FILE, new TypeReference&lt;List&lt;Category&gt;&gt;() { });</span>
-<span class="fc bfc" id="L398" title="All 2 branches covered.">        return categories == null ? List.of() : categories;</span>
+<span class="fc" id="L386">        final List&lt;Category&gt; categories = dataStore.readList(</span>
+<span class="fc" id="L387">                CATEGORIES_FILE, new TypeReference&lt;List&lt;Category&gt;&gt;() { });</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        return categories == null ? List.of() : categories;</span>
     }
 
     private List&lt;Purchase&gt; readPurchases() throws IOException {
-<span class="fc" id="L402">        final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
-<span class="fc" id="L403">                PURCHASES_FILE, new TypeReference&lt;List&lt;Purchase&gt;&gt;() { });</span>
-<span class="fc bfc" id="L404" title="All 2 branches covered.">        return purchases == null ? List.of() : purchases;</span>
+<span class="fc" id="L392">        final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
+<span class="fc" id="L393">                PURCHASES_FILE, new TypeReference&lt;List&lt;Purchase&gt;&gt;() { });</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">        return purchases == null ? List.of() : purchases;</span>
     }
 
     /**
@@ -411,7 +401,7 @@ public class BudgetService {
      * @return the rounded amount, or 0.00 if null
      */
     static BigDecimal roundUp(final BigDecimal amount) {
-<span class="fc bfc" id="L414" title="All 2 branches covered.">        return amount == null ? ZERO : amount.setScale(2, RoundingMode.CEILING);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">        return amount == null ? ZERO : amount.setScale(2, RoundingMode.CEILING);</span>
     }
 
     /**
@@ -421,7 +411,7 @@ public class BudgetService {
      * @return the rounded amount, or 0.00 if null
      */
     static BigDecimal roundDown(final BigDecimal amount) {
-<span class="fc bfc" id="L424" title="All 2 branches covered.">        return amount == null ? ZERO : amount.setScale(2, RoundingMode.FLOOR);</span>
+<span class="fc bfc" id="L414" title="All 2 branches covered.">        return amount == null ? ZERO : amount.setScale(2, RoundingMode.FLOOR);</span>
     }
 
     /**
@@ -435,7 +425,7 @@ public class BudgetService {
             final BigDecimal limit,
             final BigDecimal spent
     ) {
-<span class="fc" id="L438">        return roundDown(limit.subtract(spent));</span>
+<span class="fc" id="L428">        return roundDown(limit.subtract(spent));</span>
     }
 
     /**
@@ -449,10 +439,10 @@ public class BudgetService {
             final BigDecimal limit,
             final BigDecimal spent
     ) {
-<span class="fc bfc" id="L452" title="All 2 branches covered.">        if (limit.signum() &lt;= 0) {</span>
-<span class="fc" id="L453">            return null;</span>
+<span class="fc bfc" id="L442" title="All 2 branches covered.">        if (limit.signum() &lt;= 0) {</span>
+<span class="fc" id="L443">            return null;</span>
         }
-<span class="fc" id="L455">        return spent.multiply(HUNDRED).divide(limit, 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L445">        return spent.multiply(HUNDRED).divide(limit, 2, RoundingMode.HALF_UP);</span>
     }
 
 
@@ -474,7 +464,7 @@ public class BudgetService {
             final String name,
             final BigDecimal limit
     ) throws IOException {
-<span class="fc" id="L477">        return dataStore.withExclusiveLock(() -&gt; updateCategoryWithLock(</span>
+<span class="fc" id="L467">        return dataStore.withExclusiveLock(() -&gt; updateCategoryWithLock(</span>
                 apiKey, budgetId, categoryId, name, limit));
     }
 
@@ -486,109 +476,109 @@ public class BudgetService {
             final BigDecimal limit
     ) throws IOException {
 
-<span class="fc" id="L489">        List&lt;Client&gt; allClients = dataStore.readList(</span>
-<span class="fc" id="L490">                CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="pc bpc" id="L491" title="1 of 2 branches missed.">        if (findClientByApiKey(allClients, apiKey) == null) {</span>
-<span class="nc" id="L492">            throw new BudgetServiceException(</span>
+<span class="fc" id="L479">        List&lt;Client&gt; allClients = dataStore.readList(</span>
+<span class="fc" id="L480">                CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="pc bpc" id="L481" title="1 of 2 branches missed.">        if (findClientByApiKey(allClients, apiKey) == null) {</span>
+<span class="nc" id="L482">            throw new BudgetServiceException(</span>
                 &quot;Invalid API key&quot;,
                 ExceptionType.UNAUTHORIZED_EX);
         }
 
-<span class="pc bpc" id="L497" title="3 of 6 branches missed.">        if (budgetId == null || budgetId.isBlank()</span>
-<span class="pc bpc" id="L498" title="1 of 2 branches missed.">                || categoryId == null || categoryId.isBlank()) {</span>
-<span class="nc" id="L499">            throw new BadRequestException(&quot;missing required value&quot;);</span>
+<span class="pc bpc" id="L487" title="3 of 6 branches missed.">        if (budgetId == null || budgetId.isBlank()</span>
+<span class="pc bpc" id="L488" title="1 of 2 branches missed.">                || categoryId == null || categoryId.isBlank()) {</span>
+<span class="nc" id="L489">            throw new BadRequestException(&quot;missing required value&quot;);</span>
         }
 
-<span class="fc bfc" id="L502" title="All 4 branches covered.">        if (name == null &amp;&amp; limit == null) {</span>
-<span class="fc" id="L503">            throw new BadRequestException(&quot;no update fields provided&quot;);</span>
+<span class="fc bfc" id="L492" title="All 4 branches covered.">        if (name == null &amp;&amp; limit == null) {</span>
+<span class="fc" id="L493">            throw new BadRequestException(&quot;no update fields provided&quot;);</span>
         }
 
-<span class="fc bfc" id="L506" title="All 4 branches covered.">        if (name != null &amp;&amp; !name.matches(&quot;.*[A-Za-z].*&quot;)) {</span>
-<span class="fc" id="L507">            throw new BadRequestException(&quot;invalid category name&quot;);</span>
+<span class="fc bfc" id="L496" title="All 4 branches covered.">        if (name != null &amp;&amp; !name.matches(&quot;.*[A-Za-z].*&quot;)) {</span>
+<span class="fc" id="L497">            throw new BadRequestException(&quot;invalid category name&quot;);</span>
         }
 
-<span class="fc bfc" id="L510" title="All 4 branches covered.">        if (limit != null &amp;&amp; limit.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
-<span class="fc" id="L511">            throw new BadRequestException(&quot;invalid limit&quot;);</span>
+<span class="fc bfc" id="L500" title="All 4 branches covered.">        if (limit != null &amp;&amp; limit.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="fc" id="L501">            throw new BadRequestException(&quot;invalid limit&quot;);</span>
         }
 
-<span class="fc" id="L514">        List&lt;Budget&gt; allBudgets = dataStore.readList(</span>
-<span class="fc" id="L515">                BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L504">        List&lt;Budget&gt; allBudgets = dataStore.readList(</span>
+<span class="fc" id="L505">                BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
 
-<span class="fc" id="L517">        List&lt;Category&gt; allCategories = dataStore.readList(</span>
-<span class="fc" id="L518">                CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L507">        List&lt;Category&gt; allCategories = dataStore.readList(</span>
+<span class="fc" id="L508">                CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
 
-<span class="fc" id="L520">        Budget budget = allBudgets.stream()</span>
-<span class="fc" id="L521">                .filter(b -&gt; b.getId().equals(budgetId.trim()))</span>
-<span class="fc" id="L522">                .findFirst()</span>
-<span class="fc" id="L523">                .orElse(null);</span>
+<span class="fc" id="L510">        Budget budget = allBudgets.stream()</span>
+<span class="fc" id="L511">                .filter(b -&gt; b.getId().equals(budgetId.trim()))</span>
+<span class="fc" id="L512">                .findFirst()</span>
+<span class="fc" id="L513">                .orElse(null);</span>
 
-<span class="pc bpc" id="L525" title="1 of 2 branches missed.">        if (budget == null) {</span>
-<span class="nc" id="L526">            throw new BudgetServiceException(</span>
+<span class="pc bpc" id="L515" title="1 of 2 branches missed.">        if (budget == null) {</span>
+<span class="nc" id="L516">            throw new BudgetServiceException(</span>
                 &quot;budgetId not found&quot;,
                 ExceptionType.NOTFOUND_EX);
         }
-<span class="fc bfc" id="L530" title="All 2 branches covered.">        if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {</span>
-<span class="fc" id="L531">            throw new BudgetServiceException(</span>
+<span class="fc bfc" id="L520" title="All 2 branches covered.">        if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {</span>
+<span class="fc" id="L521">            throw new BudgetServiceException(</span>
                 &quot;budgetId does not belong to this client&quot;,
                 ExceptionType.FORBIDDEN_EX);
         }
 
-<span class="fc" id="L536">        Category existingCategory = allCategories.stream()</span>
-<span class="fc bfc" id="L537" title="All 2 branches covered.">            .filter(c -&gt; c.getId().equals(categoryId.trim())</span>
-<span class="pc bpc" id="L538" title="1 of 2 branches missed.">                    &amp;&amp; c.getBudgetId().equals(budgetId.trim()))</span>
-<span class="fc" id="L539">            .findFirst()</span>
-<span class="fc" id="L540">            .orElse(null);</span>
+<span class="fc" id="L526">        Category existingCategory = allCategories.stream()</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">            .filter(c -&gt; c.getId().equals(categoryId.trim())</span>
+<span class="pc bpc" id="L528" title="1 of 2 branches missed.">                    &amp;&amp; c.getBudgetId().equals(budgetId.trim()))</span>
+<span class="fc" id="L529">            .findFirst()</span>
+<span class="fc" id="L530">            .orElse(null);</span>
 
-<span class="fc bfc" id="L542" title="All 2 branches covered.">        if (existingCategory == null) {</span>
-<span class="fc" id="L543">            throw new BudgetServiceException(</span>
+<span class="fc bfc" id="L532" title="All 2 branches covered.">        if (existingCategory == null) {</span>
+<span class="fc" id="L533">            throw new BudgetServiceException(</span>
                 &quot;categoryId not found&quot;,
                 ExceptionType.NOTFOUND_EX);
         }
 
-<span class="fc bfc" id="L548" title="All 2 branches covered.">        if (name != null) {</span>
-<span class="fc" id="L549">            Category duplicate = allCategories.stream()</span>
-<span class="pc bpc" id="L550" title="1 of 2 branches missed.">                .filter(c -&gt; c.getBudgetId().equals(budgetId.trim())</span>
-<span class="fc bfc" id="L551" title="All 2 branches covered.">                    &amp;&amp; !c.getId().equals(existingCategory.getId())</span>
-<span class="fc bfc" id="L552" title="All 2 branches covered.">                    &amp;&amp; c.getName().equalsIgnoreCase(name.trim()))</span>
-<span class="fc" id="L553">                .findFirst()</span>
-<span class="fc" id="L554">                .orElse(null);</span>
+<span class="fc bfc" id="L538" title="All 2 branches covered.">        if (name != null) {</span>
+<span class="fc" id="L539">            Category duplicate = allCategories.stream()</span>
+<span class="pc bpc" id="L540" title="1 of 2 branches missed.">                .filter(c -&gt; c.getBudgetId().equals(budgetId.trim())</span>
+<span class="fc bfc" id="L541" title="All 2 branches covered.">                    &amp;&amp; !c.getId().equals(existingCategory.getId())</span>
+<span class="fc bfc" id="L542" title="All 2 branches covered.">                    &amp;&amp; c.getName().equalsIgnoreCase(name.trim()))</span>
+<span class="fc" id="L543">                .findFirst()</span>
+<span class="fc" id="L544">                .orElse(null);</span>
 
-<span class="fc bfc" id="L556" title="All 2 branches covered.">            if (duplicate != null) {</span>
-<span class="fc" id="L557">                throw new BudgetServiceException(</span>
+<span class="fc bfc" id="L546" title="All 2 branches covered.">            if (duplicate != null) {</span>
+<span class="fc" id="L547">                throw new BudgetServiceException(</span>
                     &quot;category with given name already exists&quot;,
                     ExceptionType.CONFLICT_EX);
             }
         }
 
         // Calculate spending for the category
-<span class="fc" id="L564">        List&lt;Purchase&gt; allPurchases = dataStore.readList(</span>
-<span class="fc" id="L565">            PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L554">        List&lt;Purchase&gt; allPurchases = dataStore.readList(</span>
+<span class="fc" id="L555">            PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
 
-<span class="fc" id="L567">        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2);</span>
+<span class="fc" id="L557">        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2);</span>
 
-<span class="pc bpc" id="L569" title="1 of 2 branches missed.">        for (Purchase purchase : allPurchases) {</span>
-<span class="nc bnc" id="L570" title="All 2 branches missed.">            if (purchase.getCategoryId().equals(existingCategory.getId())) {</span>
-<span class="nc" id="L571">                BigDecimal amount = purchase.getAmount()</span>
-<span class="nc" id="L572">                    .setScale(2, RoundingMode.CEILING);</span>
-<span class="nc" id="L573">                amountSpent = amountSpent.add(amount);</span>
+<span class="pc bpc" id="L559" title="1 of 2 branches missed.">        for (Purchase purchase : allPurchases) {</span>
+<span class="nc bnc" id="L560" title="All 2 branches missed.">            if (purchase.getCategoryId().equals(existingCategory.getId())) {</span>
+<span class="nc" id="L561">                BigDecimal amount = purchase.getAmount()</span>
+<span class="nc" id="L562">                    .setScale(2, RoundingMode.CEILING);</span>
+<span class="nc" id="L563">                amountSpent = amountSpent.add(amount);</span>
             }
-<span class="nc" id="L575">        }</span>
+<span class="nc" id="L565">        }</span>
 
-<span class="fc bfc" id="L577" title="All 2 branches covered.">        if (name != null) {</span>
-<span class="fc" id="L578">            existingCategory.setName(name.trim());</span>
+<span class="fc bfc" id="L567" title="All 2 branches covered.">        if (name != null) {</span>
+<span class="fc" id="L568">            existingCategory.setName(name.trim());</span>
         }
 
-<span class="fc bfc" id="L581" title="All 2 branches covered.">        if (limit != null) {</span>
-<span class="fc" id="L582">            existingCategory.setLimit(limit.setScale(2, RoundingMode.DOWN));</span>
+<span class="fc bfc" id="L571" title="All 2 branches covered.">        if (limit != null) {</span>
+<span class="fc" id="L572">            existingCategory.setLimit(limit.setScale(2, RoundingMode.DOWN));</span>
         }
 
         // calc remaining budget
-<span class="fc" id="L586">        BigDecimal remainingAmount = existingCategory.getLimit()</span>
-<span class="fc" id="L587">            .subtract(amountSpent).setScale(2, RoundingMode.FLOOR);</span>
+<span class="fc" id="L576">        BigDecimal remainingAmount = existingCategory.getLimit()</span>
+<span class="fc" id="L577">            .subtract(amountSpent).setScale(2, RoundingMode.FLOOR);</span>
 
-<span class="fc" id="L589">        dataStore.writeList(CATEGORIES_FILE, allCategories);</span>
+<span class="fc" id="L579">        dataStore.writeList(CATEGORIES_FILE, allCategories);</span>
 
-<span class="fc" id="L591">        return new CategoryUpdateResult(</span>
+<span class="fc" id="L581">        return new CategoryUpdateResult(</span>
         existingCategory, amountSpent, remainingAmount);
 
     }

@@ -29,6 +29,8 @@ class CategoryUpdateControllerTest {
 
     /** Category update endpoint. */
     private static final String ENDPOINT = "/budget/category";
+    /** Header containing the API key. */
+    private static final String API_KEY_HEADER = "X-API-Key";
     /** API key used to authenticate category updates. */
     private static final String API_KEY = "client-key";
 
@@ -85,7 +87,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryReturnsOk() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -104,7 +106,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryNameOnly() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -121,7 +123,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryLimitOnly() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -138,7 +140,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryReturnsBadRequest() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -154,7 +156,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryReturnsNotFound() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -171,7 +173,7 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryReturnsConflict() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -190,7 +192,7 @@ class CategoryUpdateControllerTest {
         final MockMvc mvcWithoutExceptionAdvice =
                 MockMvcBuilders.standaloneSetup(controller).build();
         mvcWithoutExceptionAdvice.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{"))
             .andExpect(status().isBadRequest());
@@ -201,7 +203,7 @@ class CategoryUpdateControllerTest {
         Files.delete(tempDir.resolve("purchases.json"));
 
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", API_KEY)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -228,7 +230,7 @@ class CategoryUpdateControllerTest {
             """);
 
         mockMvc.perform(patch(ENDPOINT)
-                .header("X-API-Key", "other-key")
+                .header(API_KEY_HEADER, "other-key")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
