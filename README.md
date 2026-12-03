@@ -281,6 +281,29 @@ The companion client has a separate Maven build. Run its tests from the
 repository root with `mvn -f client/pom.xml test`. For running both
 applications and signing in with demo users, follow the TA run guide above.
 
+## Testing partitions
+
+The test suite is documented against equivalence partitions and boundary
+values in [TESTING.md](TESTING.md). That document maps JUnit unit, service,
+controller, and companion-client test methods, plus Postman endpoint cases,
+to valid inputs, invalid inputs, authorization/ownership checks, missing
+data, datastore failures, and relevant boundary values.
+
+Run the service tests and generate coverage with:
+
+```sh
+mvn clean verify
+```
+
+Run the companion-client tests with:
+
+```sh
+mvn -f client/pom.xml test
+```
+
+The service API test collections and local environment setup are described in
+[POSTMAN.md](POSTMAN.md).
+
 ## Repository layout
 
 ```text
