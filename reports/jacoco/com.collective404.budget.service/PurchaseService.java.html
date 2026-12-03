@@ -2,6 +2,9 @@
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BadRequestException;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.model.Budget;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.model.Client;
@@ -14,13 +17,19 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Business operations for purchases. */
 @Service
 public final class PurchaseService {
+
+
+    /**
+     * Records the result of a purchase creation operation.
+     *
+     * @param purchase the created purchase
+     */
+<span class="fc" id="L32">    public record PurchaseCreationResult(Purchase purchase) { }</span>
 
     /** Data file holding client records. */
     private static final String CLIENTS_FILE = &quot;clients.json&quot;;
@@ -45,160 +54,191 @@ public final class PurchaseService {
      *
      * @param dataStore datastore dependency
      */
-<span class="fc" id="L48">    public PurchaseService(final BudgetDataStore dataStore) {</span>
-<span class="fc" id="L49">        this.dataStore = dataStore;</span>
-<span class="fc" id="L50">    }</span>
+<span class="fc" id="L57">    public PurchaseService(final BudgetDataStore dataStore) {</span>
+<span class="fc" id="L58">        this.dataStore = dataStore;</span>
+<span class="fc" id="L59">    }</span>
 
     /**
      * Creates a purchase after checking client, budget and category existence.
      * Input validation is performed by the controller's InputValidator call.
      *
      * @param request validated purchase input
+     * @param apiKey the caller's API key
      * @param categoryId category requested by the caller
      * @return purchase to persist
+     * @throws BadRequestException if the API key is missing or invalid
+     * @throws BudgetServiceException if the budget or category is not found,
+     *         or the client does not own the budget
      * @throws IOException if reading the datastore fails
      */
-    public Purchase createPurchase(
+    public PurchaseCreationResult createPurchase(
             final PurchaseRequest request,
+            final String apiKey,
             final String categoryId) throws IOException {
-<span class="fc" id="L64">        final List&lt;Client&gt; clients = dataStore.readList(</span>
-<span class="fc" id="L65">                CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L66">        final Client client = clients.stream()</span>
-<span class="fc" id="L67">                .filter(item -&gt; request.getClientId().trim()</span>
-<span class="fc" id="L68">                        .equals(item.getId()))</span>
-<span class="fc" id="L69">                .findFirst().orElse(null);</span>
-<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (client == null) {</span>
-<span class="nc" id="L71">            throw new ResponseStatusException(</span>
-                    HttpStatus.NOT_FOUND, &quot;Client not found&quot;);
+<span class="fc" id="L78">        final List&lt;Client&gt; clients = dataStore.readList(</span>
+<span class="fc" id="L79">                CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L80">        final Client client = findClientByApiKey(clients, apiKey);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (client == null) {</span>
+<span class="fc" id="L82">            throw new BadRequestException(&quot;Invalid API key&quot;);</span>
         }
 
-<span class="fc" id="L75">        final List&lt;Budget&gt; budgets = dataStore.readList(</span>
-<span class="fc" id="L76">                BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L77">        final Budget budget = budgets.stream()</span>
-<span class="fc" id="L78">                .filter(item -&gt; request.getBudgetId().trim()</span>
-<span class="fc" id="L79">                        .equals(item.getId()))</span>
-<span class="fc" id="L80">                .findFirst().orElse(null);</span>
-<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (budget == null) {</span>
-<span class="nc" id="L82">            throw new ResponseStatusException(</span>
-                    HttpStatus.NOT_FOUND, &quot;Budget not found&quot;);
+<span class="fc" id="L85">        final List&lt;Budget&gt; budgets = dataStore.readList(</span>
+<span class="fc" id="L86">                BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L87">        final Budget budget = budgets.stream()</span>
+<span class="fc" id="L88">                .filter(item -&gt; request.getBudgetId().trim()</span>
+<span class="fc" id="L89">                        .equals(item.getId()))</span>
+<span class="fc" id="L90">                .findFirst().orElse(null);</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (budget == null) {</span>
+<span class="nc" id="L92">            throw new BudgetServiceException(</span>
+                    &quot;Budget not found&quot;, ExceptionType.NOTFOUND_EX);
         }
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (!budgetBelongsToClient(budget, client)) {</span>
-<span class="fc" id="L86">            throw new ResponseStatusException(</span>
-                    HttpStatus.FORBIDDEN, &quot;Client cannot access this budget&quot;);
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!budgetBelongsToClient(budget, client)) {</span>
+<span class="fc" id="L96">            throw new BudgetServiceException(</span>
+                    &quot;Client cannot access this budget&quot;,
+                    ExceptionType.FORBIDDEN_EX);
         }
 
         final String resolvedCategoryId =
-<span class="pc bpc" id="L91" title="2 of 4 branches missed.">                categoryId == null || categoryId.isBlank()</span>
-<span class="pc" id="L92">                        ? &quot;Misc&quot; : categoryId.trim();</span>
-<span class="fc" id="L93">        final List&lt;Category&gt; categories = dataStore.readList(</span>
-<span class="fc" id="L94">                CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L95">        final Category matchingCategory = categories.stream()</span>
-<span class="fc" id="L96">                .filter(category -&gt;</span>
-<span class="fc" id="L97">                        request.getBudgetId().trim()</span>
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">                                .equals(category.getBudgetId())</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                        &amp;&amp; (resolvedCategoryId.equals(category.getId())</span>
-<span class="pc bnc" id="L100" title="All 2 branches missed.">                            || resolvedCategoryId.equalsIgnoreCase(</span>
-<span class="nc" id="L101">                                    category.getName())))</span>
-<span class="fc" id="L102">                .findFirst().orElse(null);</span>
-<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        if (matchingCategory == null) {</span>
-<span class="nc" id="L104">            throw new ResponseStatusException(</span>
-                    HttpStatus.NOT_FOUND, &quot;Category not found&quot;);
+<span class="pc bpc" id="L102" title="2 of 4 branches missed.">                categoryId == null || categoryId.isBlank()</span>
+<span class="pc" id="L103">                        ? &quot;Misc&quot; : categoryId.trim();</span>
+<span class="fc" id="L104">        final List&lt;Category&gt; categories = dataStore.readList(</span>
+<span class="fc" id="L105">                CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L106">        final Category matchingCategory = categories.stream()</span>
+<span class="fc" id="L107">                .filter(category -&gt;</span>
+<span class="fc" id="L108">                        request.getBudgetId().trim()</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">                                .equals(category.getBudgetId())</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">                        &amp;&amp; (resolvedCategoryId.equals(category.getId())</span>
+<span class="pc bnc" id="L111" title="All 2 branches missed.">                            || resolvedCategoryId.equalsIgnoreCase(</span>
+<span class="nc" id="L112">                                    category.getName())))</span>
+<span class="fc" id="L113">                .findFirst().orElse(null);</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (matchingCategory == null) {</span>
+<span class="nc" id="L115">            throw new BudgetServiceException(</span>
+                    &quot;Category not found&quot;, ExceptionType.NOTFOUND_EX);
         }
-<span class="fc" id="L107">        return new Purchase(</span>
-<span class="fc" id="L108">                matchingCategory.getId(),</span>
-<span class="fc" id="L109">                UUID.randomUUID().toString(),</span>
-<span class="fc" id="L110">                request.getName().trim(),</span>
-<span class="fc" id="L111">                request.getAmount(),</span>
-<span class="fc" id="L112">                LocalDate.now().toString());</span>
+<span class="fc" id="L118">        return new PurchaseCreationResult(new Purchase(</span>
+<span class="fc" id="L119">                matchingCategory.getId(),</span>
+<span class="fc" id="L120">                UUID.randomUUID().toString(),</span>
+<span class="fc" id="L121">                request.getName().trim(),</span>
+<span class="fc" id="L122">                request.getAmount(),</span>
+<span class="fc" id="L123">                LocalDate.now().toString()));</span>
     }
 
     private boolean budgetBelongsToClient(
             final Budget budget,
             final Client client
     ) {
-<span class="fc" id="L119">        final String budgetOwner = budget.getClientName();</span>
-<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        return budgetOwner != null</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">                &amp;&amp; (budgetOwner.equalsIgnoreCase(client.getName())</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">                    || budgetOwner.equalsIgnoreCase(client.getId()));</span>
+<span class="fc" id="L130">        final String budgetOwner = budget.getClientName();</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        return budgetOwner != null</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">                &amp;&amp; (budgetOwner.equalsIgnoreCase(client.getName())</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                    || budgetOwner.equalsIgnoreCase(client.getId()));</span>
     }
 
     /**
      * Deletes a purchase and returns the category's recalculated totals.
      *
-     * &lt;p&gt;Returns {@code null} (which the controller maps to 404) when the
-     * client does not exist, the budget does not exist or is not owned by the
-     * client, the purchase does not exist, or the purchase's category does not
-     * belong to the given budget. On success the purchase is removed and the
-     * category's amount spent and amount remaining are recomputed from the
-     * surviving purchases.&lt;/p&gt;
+     * &lt;p&gt;Throws a bad-request exception for a missing or invalid API key, a
+     * not-found exception when the budget, purchase, or purchase category
+     * cannot be found, and a forbidden exception when the client does not own
+     * the budget. On success the purchase is removed and the category's
+     * amount spent and amount remaining are recomputed from the surviving
+     * purchases.&lt;/p&gt;
      *
-     * @param clientId the caller's client id
+     * @param apiKey the caller's API key
      * @param budgetId the budget the purchase belongs to
      * @param purchaseId the id of the purchase to delete
-     * @return the recalculated totals, or {@code null} if nothing was deleted
+     * @return the recalculated totals after deletion
+     * @throws BadRequestException if the API key is missing or invalid
+     * @throws BudgetServiceException if the budget or purchase is not found,
+     *         or the client does not own the budget
      * @throws IOException if a datastore operation fails
      */
     public PurchaseDeleteResponse deletePurchase(
-            final String clientId,
+            final String apiKey,
             final String budgetId,
             final String purchaseId) throws IOException {
-<span class="fc" id="L145">        return dataStore.withExclusiveLock(() -&gt; {</span>
-<span class="fc" id="L146">            final List&lt;Client&gt; clients = dataStore.readList(</span>
-<span class="fc" id="L147">                    CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L148">            final Client client = clients.stream()</span>
-<span class="fc" id="L149">                    .filter(item -&gt; clientId.equals(item.getId()))</span>
-<span class="fc" id="L150">                    .findFirst().orElse(null);</span>
-<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (client == null) {</span>
-<span class="fc" id="L152">                return null;</span>
+<span class="fc" id="L159">        return dataStore.withExclusiveLock(() -&gt; {</span>
+<span class="fc" id="L160">            final List&lt;Client&gt; clients = dataStore.readList(</span>
+<span class="fc" id="L161">                    CLIENTS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L162">            final Client client = findClientByApiKey(clients, apiKey);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (client == null) {</span>
+<span class="fc" id="L164">                throw new BadRequestException(&quot;Invalid API key&quot;);</span>
             }
 
-<span class="fc" id="L155">            final List&lt;Budget&gt; budgets = dataStore.readList(</span>
-<span class="fc" id="L156">                    BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L157">            final Budget budget = budgets.stream()</span>
-<span class="fc" id="L158">                    .filter(item -&gt; budgetId.equals(item.getId()))</span>
-<span class="fc" id="L159">                    .findFirst().orElse(null);</span>
-<span class="fc bfc" id="L160" title="All 4 branches covered.">            if (budget == null || !budgetBelongsToClient(budget, client)) {</span>
-<span class="fc" id="L161">                return null;</span>
+<span class="fc" id="L167">            final List&lt;Budget&gt; budgets = dataStore.readList(</span>
+<span class="fc" id="L168">                    BUDGETS_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L169">            final Budget budget = budgets.stream()</span>
+<span class="fc" id="L170">                    .filter(item -&gt; budgetId.equals(item.getId()))</span>
+<span class="fc" id="L171">                    .findFirst().orElse(null);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (budget == null) {</span>
+<span class="fc" id="L173">                throw new BudgetServiceException(</span>
+                        &quot;Budget not found&quot;, ExceptionType.NOTFOUND_EX);
+            }
+<span class="fc bfc" id="L176" title="All 2 branches covered.">            if (!budgetBelongsToClient(budget, client)) {</span>
+<span class="fc" id="L177">                throw new BudgetServiceException(</span>
+                        &quot;Client cannot access this budget&quot;,
+                        ExceptionType.FORBIDDEN_EX);
             }
 
-<span class="fc" id="L164">            final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
-<span class="fc" id="L165">                    PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L166">            final Purchase target = purchases.stream()</span>
-<span class="fc" id="L167">                    .filter(p -&gt; purchaseId.equals(p.getId()))</span>
-<span class="fc" id="L168">                    .findFirst()</span>
-<span class="fc" id="L169">                    .orElse(null);</span>
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            if (target == null) {</span>
-<span class="fc" id="L171">                return null;</span>
+<span class="fc" id="L182">            final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
+<span class="fc" id="L183">                    PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L184">            final Purchase target = purchases.stream()</span>
+<span class="fc" id="L185">                    .filter(p -&gt; purchaseId.equals(p.getId()))</span>
+<span class="fc" id="L186">                    .findFirst()</span>
+<span class="fc" id="L187">                    .orElse(null);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">            if (target == null) {</span>
+<span class="fc" id="L189">                throw purchaseNotFound(purchaseId, budgetId);</span>
             }
 
-<span class="fc" id="L174">            final List&lt;Category&gt; categories = dataStore.readList(</span>
-<span class="fc" id="L175">                    CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="fc" id="L176">            final Category category = categories.stream()</span>
-<span class="pc bpc" id="L177" title="1 of 2 branches missed.">                    .filter(c -&gt; c.getId() != null</span>
-<span class="pc bpc" id="L178" title="1 of 2 branches missed.">                            &amp;&amp; c.getId().equals(target.getCategoryId())</span>
-<span class="fc bfc" id="L179" title="All 2 branches covered.">                            &amp;&amp; budgetId.equals(c.getBudgetId()))</span>
-<span class="fc" id="L180">                    .findFirst()</span>
-<span class="fc" id="L181">                    .orElse(null);</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">            if (category == null) {</span>
-<span class="fc" id="L183">                return null;</span>
+<span class="fc" id="L192">            final List&lt;Category&gt; categories = dataStore.readList(</span>
+<span class="fc" id="L193">                    CATEGORIES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="fc" id="L194">            final Category category = categories.stream()</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">                    .filter(c -&gt; c.getId() != null</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">                            &amp;&amp; c.getId().equals(target.getCategoryId())</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                            &amp;&amp; budgetId.equals(c.getBudgetId()))</span>
+<span class="fc" id="L198">                    .findFirst()</span>
+<span class="fc" id="L199">                    .orElse(null);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            if (category == null) {</span>
+<span class="fc" id="L201">                throw new BudgetServiceException(</span>
+                        &quot;Purchase category not found in this budget&quot;,
+                        ExceptionType.NOTFOUND_EX);
             }
 
-<span class="fc" id="L186">            purchases.removeIf(p -&gt; purchaseId.equals(p.getId()));</span>
-<span class="fc" id="L187">            dataStore.writeList(PURCHASES_FILE, purchases);</span>
+<span class="fc" id="L206">            purchases.removeIf(p -&gt; purchaseId.equals(p.getId()));</span>
+<span class="fc" id="L207">            dataStore.writeList(PURCHASES_FILE, purchases);</span>
 
-<span class="fc" id="L189">            final BigDecimal spent = purchases.stream()</span>
-<span class="fc" id="L190">                    .filter(p -&gt; category.getId().equals(p.getCategoryId()))</span>
-<span class="fc" id="L191">                    .map(Purchase::getAmount)</span>
-<span class="fc" id="L192">                    .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
-<span class="fc" id="L193">                    .setScale(MONEY_SCALE, RoundingMode.UP);</span>
-<span class="fc" id="L194">            final BigDecimal remaining = category.getLimit()</span>
-<span class="fc" id="L195">                    .subtract(spent)</span>
-<span class="fc" id="L196">                    .setScale(MONEY_SCALE, RoundingMode.DOWN);</span>
+<span class="fc" id="L209">            final BigDecimal spent = purchases.stream()</span>
+<span class="fc" id="L210">                    .filter(p -&gt; category.getId().equals(p.getCategoryId()))</span>
+<span class="fc" id="L211">                    .map(Purchase::getAmount)</span>
+<span class="fc" id="L212">                    .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="fc" id="L213">                    .setScale(MONEY_SCALE, RoundingMode.UP);</span>
+<span class="fc" id="L214">            final BigDecimal remaining = category.getLimit()</span>
+<span class="fc" id="L215">                    .subtract(spent)</span>
+<span class="fc" id="L216">                    .setScale(MONEY_SCALE, RoundingMode.DOWN);</span>
 
-<span class="fc" id="L198">            return new PurchaseDeleteResponse(</span>
-<span class="fc" id="L199">                    target.getId(), target.getAmount(), category.getId(),</span>
+<span class="fc" id="L218">            return new PurchaseDeleteResponse(</span>
+<span class="fc" id="L219">                    target.getId(), target.getAmount(), category.getId(),</span>
                     spent, remaining);
         });
+    }
+
+    private Client findClientByApiKey(
+            final List&lt;Client&gt; clients,
+            final String apiKey) {
+<span class="pc bpc" id="L227" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L228">            return null;</span>
+        }
+<span class="fc" id="L230">        return clients.stream()</span>
+<span class="fc" id="L231">                .filter(client -&gt; apiKey.trim().equals(client.getApiKey()))</span>
+<span class="fc" id="L232">                .findFirst()</span>
+<span class="fc" id="L233">                .orElse(null);</span>
+    }
+
+    private BudgetServiceException purchaseNotFound(
+            final String purchaseId,
+            final String budgetId) {
+<span class="fc" id="L239">        return new BudgetServiceException(</span>
+                &quot;Purchase &quot; + purchaseId + &quot; not found in budget &quot; + budgetId,
+                ExceptionType.NOTFOUND_EX);
     }
 
     /**
@@ -208,13 +248,13 @@ public final class PurchaseService {
      * @throws IOException if accessing the datastore fails
      */
     public void savePurchase(final Purchase purchase) throws IOException {
-<span class="nc" id="L211">        dataStore.withExclusiveLock(() -&gt; {</span>
-<span class="nc" id="L212">            final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
-<span class="nc" id="L213">                    PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
-<span class="nc" id="L214">            purchases.add(purchase);</span>
-<span class="nc" id="L215">            dataStore.writeList(PURCHASES_FILE, purchases);</span>
-<span class="nc" id="L216">            return null;</span>
+<span class="nc" id="L251">        dataStore.withExclusiveLock(() -&gt; {</span>
+<span class="nc" id="L252">            final List&lt;Purchase&gt; purchases = dataStore.readList(</span>
+<span class="nc" id="L253">                    PURCHASES_FILE, new TypeReference&lt;&gt;() { });</span>
+<span class="nc" id="L254">            purchases.add(purchase);</span>
+<span class="nc" id="L255">            dataStore.writeList(PURCHASES_FILE, purchases);</span>
+<span class="nc" id="L256">            return null;</span>
         });
-<span class="nc" id="L218">    }</span>
+<span class="nc" id="L258">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

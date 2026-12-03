@@ -10,7 +10,7 @@ public final class Budget {
     /** The budget name. */
     private String name;
 
-    /** The Name of the client that owns this budget. */
+    /** The owning client's ID, or a legacy client name. */
     private String clientName;
 
     /**
@@ -86,6 +86,15 @@ public final class Budget {
     public void setClientId(final String clientId) {
 <span class="fc" id="L87">        this.clientName = clientId;</span>
 <span class="fc" id="L88">    }</span>
+
+    /**
+     * Sets the owning client's ID or legacy name.
+     *
+     * @param clientName the stored owner identifier
+     */
+    public void setClientName(final String clientName) {
+<span class="fc" id="L96">        this.clientName = clientName;</span>
+<span class="fc" id="L97">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

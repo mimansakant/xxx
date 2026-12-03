@@ -20,6 +20,12 @@ public final class Purchase {
     private String date;
 
     /**
+     * Default constructor for JSON data loading.
+     */
+<span class="nc" id="L25">    public Purchase() {</span>
+<span class="nc" id="L26">    }</span>
+
+    /**
      * Constructs a purchase.
      *
      * @param categoryId the ID of the category that the purchase belongs to
@@ -34,13 +40,13 @@ public final class Purchase {
             final String name,
             final BigDecimal amount,
             final String date
-<span class="fc" id="L37">    ) {</span>
-<span class="fc" id="L38">        this.categoryId = categoryId;</span>
-<span class="fc" id="L39">        this.id = id;</span>
-<span class="fc" id="L40">        this.name = name;</span>
-<span class="fc" id="L41">        this.amount = amount;</span>
-<span class="fc" id="L42">        this.date = date;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L43">    ) {</span>
+<span class="fc" id="L44">        this.categoryId = categoryId;</span>
+<span class="fc" id="L45">        this.id = id;</span>
+<span class="fc" id="L46">        this.name = name;</span>
+<span class="fc" id="L47">        this.amount = amount;</span>
+<span class="fc" id="L48">        this.date = date;</span>
+<span class="fc" id="L49">    }</span>
 
     /**
      * Gets the purchase's category ID.
@@ -48,7 +54,7 @@ public final class Purchase {
      * @return the category ID
      */
     public String getCategoryId() {
-<span class="fc" id="L51">        return this.categoryId;</span>
+<span class="fc" id="L57">        return this.categoryId;</span>
     }
 
     /**
@@ -57,7 +63,7 @@ public final class Purchase {
      * @return the ID
      */
     public String getId() {
-<span class="fc" id="L60">        return this.id;</span>
+<span class="fc" id="L66">        return this.id;</span>
     }
 
     /**
@@ -66,7 +72,7 @@ public final class Purchase {
      * @return the name
      */
     public String getName() {
-<span class="fc" id="L69">        return this.name;</span>
+<span class="fc" id="L75">        return this.name;</span>
     }
 
     /**
@@ -75,7 +81,7 @@ public final class Purchase {
      * @return the amount
      */
     public BigDecimal getAmount() {
-<span class="fc" id="L78">        return this.amount;</span>
+<span class="fc" id="L84">        return this.amount;</span>
     }
 
     /**
@@ -84,7 +90,7 @@ public final class Purchase {
      * @return the date
      */
     public String getDate() {
-<span class="fc" id="L87">        return this.date;</span>
+<span class="fc" id="L93">        return this.date;</span>
     }
 
     /**
@@ -93,8 +99,8 @@ public final class Purchase {
      * @param categoryId the category ID
      */
     public void setCategoryId(final String categoryId) {
-<span class="nc" id="L96">        this.categoryId = categoryId;</span>
-<span class="nc" id="L97">    }</span>
+<span class="nc" id="L102">        this.categoryId = categoryId;</span>
+<span class="nc" id="L103">    }</span>
 
     /**
      * Sets the purchase's ID.
@@ -102,8 +108,8 @@ public final class Purchase {
      * @param id the purchase ID
      */
     public void setId(final String id) {
-<span class="nc" id="L105">        this.id = id;</span>
-<span class="nc" id="L106">    }</span>
+<span class="nc" id="L111">        this.id = id;</span>
+<span class="nc" id="L112">    }</span>
 
     /**
      * Sets the purchase's name.
@@ -111,8 +117,8 @@ public final class Purchase {
      * @param name The name
      */
     public void setName(final String name) {
-<span class="nc" id="L114">        this.name = name;</span>
-<span class="nc" id="L115">    }</span>
+<span class="nc" id="L120">        this.name = name;</span>
+<span class="nc" id="L121">    }</span>
 
     /**
      * Sets the purchase's amount.
@@ -120,8 +126,8 @@ public final class Purchase {
      * @param amount The amount
      */
     public void setAmount(final BigDecimal amount) {
-<span class="nc" id="L123">        this.amount = amount;</span>
-<span class="nc" id="L124">    }</span>
+<span class="nc" id="L129">        this.amount = amount;</span>
+<span class="nc" id="L130">    }</span>
 
     /**
      * Sets the purchase's date.
@@ -129,8 +135,8 @@ public final class Purchase {
      * @param date The date
      */
     public void setDate(final String date) {
-<span class="nc" id="L132">        this.date = date;</span>
-<span class="nc" id="L133">    }</span>
+<span class="nc" id="L138">        this.date = date;</span>
+<span class="nc" id="L139">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

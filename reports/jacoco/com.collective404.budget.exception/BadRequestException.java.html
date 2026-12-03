@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BadRequestException.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Budget Service</a> &gt; <a href="index.source.html" class="el_package">com.collective404.budget.exception</a> &gt; <span class="el_source">BadRequestException.java</span></div><h1>BadRequestException.java</h1><pre class="source lang-java linenums">package com.collective404.budget.exception;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * Represents an exception caused by a bad request:
+ * a malformed input, missing parameters.
+ */
+
+public final class BadRequestException extends RuntimeException {
+    /** Serial version identifier. */
+    private static final long serialVersionUID = 1L;
+
+    /** The default base message. */
+    private static final String BASE = &quot;Bad request&quot;;
+
+    /** The detailed message. */
+    private final String message;
+
+    /**
+     * Empty constructor constructs a BadRequestException with no additional
+     * details.
+     */
+    public BadRequestException() {
+<span class="nc" id="L25">        super();</span>
+<span class="nc" id="L26">        this.message = BASE;</span>
+<span class="nc" id="L27">    }</span>
+
+    /**
+     * Constructs a BadRequestException with details regarding the cause of
+     * the exception.
+     *
+     * @param detail the detailed message indicating the reason for the
+     *               exception
+     */
+    public BadRequestException(final String detail) {
+<span class="fc" id="L37">        super();</span>
+<span class="fc" id="L38">        this.message = BASE + &quot;: &quot; + detail;</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Gets the HTTP status code for a bad request.
+     *
+     * @return HTTP bad request status code
+     */
+    public HttpStatus getStatus() {
+<span class="fc" id="L47">        return HttpStatus.BAD_REQUEST;</span>
+    }
+
+    /**
+     * Gets the exception's message.
+     *
+     * @return the message
+     */
+    @Override
+    public String getMessage() {
+<span class="fc" id="L57">        return message;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

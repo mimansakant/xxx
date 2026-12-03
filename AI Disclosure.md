@@ -34,11 +34,27 @@ add some postman tests for the post /budget/category endpoint to @post-category.
 ```
 okay. i did some online research and the internet says @local.postman_environment.json should store and run environment-specific variables like local server URLs, API keys, and test credentials. HOWEVER as its not good to commit secrets, I would like you to edit the file to make it a template file. So it holds variables and such that @post-category.postman_collection.json and @get-budget.postman_collection.json need to run. Please edit it for me accordingly!
 ```
-
 - Changed all endpoints as needed after changing POST /budget/category to store a budget with a client's name instead of a client's X-API-KEY (25k tokens)
-
 ```
 edit @BudgetService.java, @BudgetController.java with the following knowledge: when a new budget is created it stores the client's name instead of the client's api token. Then when we want to check that the given api token (for request) matches the one owning the budget, we must use the client's name to go into the clients.json datastore to get that client's x api token for comparison. Use @clients.json as a reference to how client information is stored. You may also need to edit test cases so they still run as expected
+```
+- Mapped out where I would need to change code to use exceptions rather then Maps + Updated test cases so they would use this new return format using following prompts
+```
+i recently merged a branch that created exceptions. Look at the code base and tell me what files will need to be changed to use these exceptions (and which functions in the files), then tell me what other files would need to be changed in response to the exceptions being used instead. The type of error (like 400, 404, etc) for each path should never change. do NOT edit any code (13k tokens)
+
+Now change test cases that relied on the old return format of createCategory and updatecategory. i updated the to now throw runtime exceptions instead of return maps. WHAT the tests check for logically should not change, merely the manner in which they check it should, as they no longer need to parse maps (24k tokens)
+```
+- Edited updateCategory code to use apiKey like the createCategory function does (4k tokens)
+```
+edit the code in the updateCategory function so that it uses an apiKey instead of clientId, similar to how createCategory's logic does so. One such change is changing the input to be apiKey instead of clientId. Another such change is ensure api key is valid before doing any other operations, Any other changes you can make to this file alone to ensure that updateCategory reflects this new functionality, do so
+```
+- Edited postman tests for post /category and created postman tests for patch /category (6k tokens)
+```
+now edit the postman tests in post-category.postman_collection.json according to the new return values of the POST category endpoint. ALSO create a postman collection for PATCH category endpoint, with at least 5 test cases, covering at least 1) success, 2) failure due to nonexistent api key, 3) failure due to non existent budget/category, 4) failure due to tryna update with bad value
+```
+- Added documentation for postman collections (7k tokens)
+```
+create a new md file called POSTMAN.md that details how to run the postman collection (on linux/macOS and windows cmd line) and what needs to be downloaded as well
 ```
 
 - Understanding then fixing merge conflicts in delete-purchases-iter2, understanding then fixing Mockito stubbing warnings (34k tokens). User prompts in order shown below
@@ -66,6 +82,64 @@ then what could i do to these tests to stop this strict stubbing warning w/o jus
 
 okay now you are allowed to change code as you mentioned in the first solution
 
+```
+- Edited purchase code to use custom exceptions, return records, use apiKey instead of clientId, and increased error throwing logic in deletePurchase. User prompts in order shown below
+```
+edit the createPurchase code in both PurchaseService.java
+ and PurchaseController.java
+ so that it throws our team's custom exceptions instead of ResponseStatusException, AND so it returns a record (like createCategory and updateCategory currently do). The code of errors thrown should remain the same (6k tokens)
+
+now edit the deletePurchase code in both locations so that it throws our team's custom exceptions from the service instead of returning null AND so it returns a record on success. The controller should propogate as the budget controller does (9k tokens)
+
+i didnt realize it [the deletePurchase logic] only threw a 404 not found error. Change its code (and add more test cases if need be) so that error codes/messages match the error better (for example, a missing apiKey or malformed one should be bad request. trying to delete a purchase from a plan the client has no access to should give a forbidden error) (16k tokens)
+
+now edit the purchase controller & service code to use apiKey instead of clientId, similar to how the budget code uses it, as that is what we are using going forward (20k tokens)
+```
+
+- Creating the client, alongside debugging it (token counts listed per prompt)
+```
+Create a client for our service in a seperate folder with the given specifications (do not use readme to understand service, as it is stale): **Bank application: An application for a bank could provide budgeting functionality to its users with accounts at that bank. It could integrate the actual account information, including purchases made through that bank, to automatically update the budget, while also allowing the user to set their own budgets and input their own additional purchases from different sites.
+
+Each bank client instance needs to have their own api key token.
+
+Each instance should offer the following functionality
+
+- Users can login and/or sign up for accounts using username and password
+- Users can create bank accounts (credit, debit, whatever else have you)
+- Users can create budgets and connect them to a specific bank account
+- Users can make purchases from their bank accounts, and when this is done these purchases are reflected in their budget. These are automatically assigned a category based on details from the purchase
+- Users can also make purchases not from a bank account, in which case they can merely supply the purchase information and the budget it should be counted towards without connecting it to a specific bank account. In this case it could be for a budget connected to the user alone rather than a specific bank account for said user.
+- Users can update the category of any purchase from an account or that they supplied to the application. Other details can be updated for purchases supplied by the user, but not for purchases made from an account
+- Users can view their purchase history in total or for each account as well as their budgets with amount used and amount remaining and breakdowns by account or category
+- Users can filter any view by date
+any capabilities not in the service needs to be implemented in the client. the service should merely act as an api
+(98k tokens)
+```
+
+```
+now add some pre- seeding. For the service this means:
+
+Creating 2-3 more clients. At least 2 should have the same bank name, the other should be a different bank name. All need different id's and apiKey's
+Add some budgets associated with these new clients to budgets.json. Lets give each client at least 10 budgets. Note budgets can have the same names BUT must have different ids
+Add some categories per budget. Give each budget a random num of categories from 0-5
+Add some purchases to each budget/category. Again a random number from 0-5
+For the client, pre seeding would entail creating some user and password combinations & connecting them either to pre-seeded budgets as listed above OR to no budgets. Create at least 3 users. Note in readme or some other form of documentation each username and password combination, so that the TA can use them to login as a user on the client without creating a new user at first
+(32k tokens)
+```
+
+```
+now create a .md file in the base project folder with directions on how to run the client and server, so that our TA can run it. Make sure it states that the resources files have been prepopulated, and what they have been populated with
+(5k tokens)
+```
+
+```
+some issues with the client i am seeing rn as i try running it: i am able to login as harbor.alex, however when i try to view budgets i get 'Budget service request failed (HTTP 401)'. When i try to create a new banking account i get 'Cannot read properties of null (reading 'reset')'
+(15k tokens)
+```
+
+```
+okay, now i see new bank account creation and such. was also able to update limit of purchase. but when i try to update limit of category i get this response: {"status":502,"reason":"Budget service could not be reached"}. DO NOT EDIT CODE YET, help me figure out if this is a service issue (service logic is wrong somewhere) or a client side code issue. Because I am able to create new budgets, add new purchases, and delete purchases, and the budget info updates accordingly. Just cannot seem to change th elimit of a pre existing category
+(19k tokens)
 ```
 
 ### Tool List

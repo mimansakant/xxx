@@ -1,13 +1,128 @@
 # 404 Collective Budget Service
 
-The Budget Service is a proposed API for tracking a client's budget, spending
-categories, and purchases. Clients can create categories with spending limits,
-record and delete purchases, and retrieve a report comparing spending with
-those limits.
+The Budget Service is a Java REST API for tracking a client's budgets,
+spending categories, and purchases. The separate `client/` application adds a
+browser-based budgeting experience with user accounts, locally tracked bank
+accounts, and budget reports.
 
-> **Project status:** This repository currently contains the project scaffold
-> and API specification. The Java source and test files are stubs; the endpoint
-> behaviors below describe the intended API and are not yet implemented.
+> **Current status:** The Java Budget Service and companion bank-budgeting
+> client are implemented. The API descriptions later in this README are
+> historical project-spec notes; use the application source for current API
+> behavior and the instructions below to start the applications.
+
+## Running the service and client locally
+
+### Requirements
+
+- Java 21
+- Maven
+- Windows Command Prompt on Windows, or a terminal on macOS/Linux
+
+### Start the Budget Service
+
+From the repository root, open a terminal and run the command for your
+operating system:
+
+**Windows Command Prompt**
+
+```bat
+mvn spring-boot:run
+```
+
+**macOS/Linux**
+
+```sh
+mvn spring-boot:run
+```
+
+The service listens at `http://localhost:8080` by default. Keep this terminal
+running. If port 8080 is already in use, start the service on another port:
+
+**Windows Command Prompt**
+
+```bat
+set "SERVER_PORT=8090"
+mvn spring-boot:run
+```
+
+**macOS/Linux**
+
+```sh
+SERVER_PORT=8090 mvn spring-boot:run
+```
+
+### Start the client
+
+Open a second terminal at the repository root. The following commands use the
+first seeded Harbor Bank client. Its ID and API key are a demo pair stored in
+`src/main/resources/data/clients.json`.
+
+**Windows Command Prompt**
+
+```bat
+cd client
+set "BANK_SERVICE_BASE_URL=http://localhost:8080"
+set "BANK_SERVICE_CLIENT_ID=19ecb8c4-776c-4af0-ac41-b490b9408cf6"
+set "BANK_SERVICE_API_KEY=714fe10a-f709-4a2d-be3a-2ad940447851"
+mvn spring-boot:run
+```
+
+**macOS/Linux**
+
+```sh
+cd client
+export BANK_SERVICE_BASE_URL=http://localhost:8080
+export BANK_SERVICE_CLIENT_ID=19ecb8c4-776c-4af0-ac41-b490b9408cf6
+export BANK_SERVICE_API_KEY=714fe10a-f709-4a2d-be3a-2ad940447851
+mvn spring-boot:run
+```
+
+If you started the service on port 8090, set
+`BANK_SERVICE_BASE_URL` to `http://localhost:8090` in the client terminal
+instead. Keep the matching client ID and API key together. Open
+`http://localhost:8081` after the client starts.
+
+### Demo logins
+
+The client creates the following demo users on startup. Sign in through the
+client page; these users have personal, unlinked budgets and do not require
+creating an account first.
+
+| Username | Password | Seeded budgets |
+| --- | --- | ---: |
+| `harbor.alex` | `HarborDemo!2026` | 4 |
+| `harbor.jordan` | `BudgetDemo#2026` | 3 |
+| `harbor.taylor` | `SavingsDemo!26` | 3 |
+
+These are public demo credentials. Do not reuse them for real users or
+production deployments.
+
+### Pre-populated service data
+
+The service reads and writes JSON files under
+`src/main/resources/data/`. They are pre-populated with:
+
+- `clients.json`: the original five service clients plus three new clients
+  with distinct IDs and API keys. Two new clients are named Harbor Bank; the
+  third is Northstar Bank.
+- `budgets.json`: 30 budgets, 10 for each of the three new clients. Budget IDs
+  are unique; names may repeat.
+- `categories.json`: 86 categories across those budgets. Each budget has
+  between 0 and 5 categories.
+- `purchases.json`: 204 purchases. Each seeded category has between 0 and 5
+  purchases.
+
+The three demo users are mapped to the ten budgets owned by the first seeded
+Harbor Bank client, split 4/3/3. Budgets are associated with client IDs so the
+two Harbor Bank clients remain isolated despite sharing a bank name. The
+client database defaults to `client/data/`; demo-user seeding is enabled by
+default. To disable demo-user seeding, set `BANK_CLIENT_DEMO_SEED_ENABLED` to
+`false` before starting the client (`set "BANK_CLIENT_DEMO_SEED_ENABLED=false"`
+in Windows Command Prompt, or `export BANK_CLIENT_DEMO_SEED_ENABLED=false` on
+macOS/Linux).
+
+The client tracks accounts and purchases locally; it does not connect to real
+bank accounts or import bank transactions.
 
 ## Technology and tools
 
@@ -104,10 +219,12 @@ subsequent reports.
 
 ### `POST /purchases` — Add a purchase
 
-The caller provides a client ID, budget ID, purchase name, positive amount,
-and category.
+The caller provides their API key in the `X-API-Key` header and a budget ID,
+purchase name, positive amount, and category in the request body.
 
-- The client and budget must exist, and the budget must belong to the client.
+- The API key must identify a client, and the budget must belong to that
+  client.
+- A missing or invalid API key returns **400 Bad Request**.
 - The amount must be positive and have no more than two decimal places.
 - A matching category in the budget receives the purchase. If no category
   matches, the purchase is counted under Miscellaneous.
@@ -121,16 +238,20 @@ remaining, and percentage-used amounts for its category (or Miscellaneous).
 
 ### `DELETE /purchases/{id}` — Delete a purchase
 
-The caller provides their client ID and budget ID; the purchase ID is supplied
-in the URL path. There is no request body.
+The caller provides their API key in the `X-API-Key` header and the budget ID
+as a query parameter; the purchase ID is supplied in the URL path. There is no
+request body.
 
 - The purchase must exist and belong to the specified client and budget.
 - Success returns **200 OK** with the deleted purchase's ID, amount, and
   category, plus recalculated spent and remaining amounts for that category
   (or Miscellaneous).
-- Missing or invalid identifiers return **400 Bad Request**. A missing client,
-  budget, or purchase, or a purchase that does not belong to the caller and
-  budget, returns **404 Not Found** with an error message.
+- A missing or invalid API key, or a missing or malformed budget or purchase
+  ID, returns **400 Bad Request**.
+- An unknown budget or purchase returns **404 Not Found** with a specific
+  error message.
+- A budget that belongs to another client returns **403 Forbidden** with an
+  error message.
 - An unavailable datastore returns **500 Internal Server Error** with an
   error message.
 - The first successful request deletes the purchase. Repeating the request
@@ -156,10 +277,36 @@ produce coverage data; the HTML report is written to
 `target/site/jacoco/index.html`. The GitHub Actions workflow runs this command
 for pushes and pull requests targeting `main`.
 
-The current source and test files are empty stubs, so there are no implemented
-endpoints or meaningful test coverage yet. Add unit tests as functionality is
-implemented. Use the Postman collection under `postman/` for network-level API
-tests once the API is running.
+The companion client has a separate Maven build. Run its tests from the
+repository root with `mvn -f client/pom.xml test`. For running both
+applications and signing in with demo users, follow the TA run guide above.
+
+## Testing partitions
+
+The test suite is documented against equivalence partitions and boundary
+values in [TESTING.md](TESTING.md). That document maps JUnit unit, service,
+controller, and companion-client test methods, plus Postman endpoint cases,
+to valid inputs, invalid inputs, authorization/ownership checks, missing
+data, datastore failures, and relevant boundary values.
+
+Run the service tests and generate coverage with:
+
+```sh
+mvn clean verify
+```
+
+Run the companion-client tests with:
+
+```sh
+mvn -f client/pom.xml test
+```
+
+The service API test collections and local environment setup are described in
+[POSTMAN.md](POSTMAN.md).
+
+The companion client's Playwright browser-test setup and run instructions are
+in [client/PLAYWRIGHT.md](client/PLAYWRIGHT.md). The current browser test is a
+UI smoke test; full client/service workflows are not implemented yet.
 
 ## Repository layout
 
@@ -178,9 +325,13 @@ tests once the API is running.
 │   └── pmd/
 ├── src/
 │   ├── main/
-│   │   ├── data/
+│   │   ├── resources/data/
 │   │   └── java/com/collective404/budget/
 │   └── test/java/com/collective404/budget/
+├── client/
+│   ├── src/
+│   ├── pom.xml
+│   └── README.md
 ├── pom.xml
 ├── AI Disclosure.md
 └── README.md

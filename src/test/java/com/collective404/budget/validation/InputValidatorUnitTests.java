@@ -46,7 +46,6 @@ final class InputValidatorUnitTests {
 
     private PurchaseRequest validRequest() {
         final PurchaseRequest request = new PurchaseRequest();
-        request.setClientId("client-1");
         request.setBudgetId("budget-1");
         request.setName("Lunch");
         request.setAmount(new BigDecimal("12.50"));

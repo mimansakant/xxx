@@ -1,3 +1,4 @@
 target/
 .vscode
 .idea
+postman/local-run.postman_environment.json
