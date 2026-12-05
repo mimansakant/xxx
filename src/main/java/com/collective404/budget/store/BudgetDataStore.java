@@ -3,6 +3,7 @@ package com.collective404.budget.store;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -26,13 +27,23 @@ public final class BudgetDataStore {
     private final Object lock = new Object();
 
     /**
-     * Creates a store using the default data directory.
+     * Creates a store using the configured data directory.
+     *
+     * <p>The directory comes from the {@code budget.data-dir} property
+     * (set by the {@code BUDGET_DATA_DIR} environment variable in the
+     * cloud deployment). Locally it falls back to the repository's
+     * {@code src/main/resources/data} folder.</p>
      *
      * @param objectMapper the JSON mapper
+     * @param dataDirectory the directory containing the data files
      */
     @Autowired
-    public BudgetDataStore(final ObjectMapper objectMapper) {
-        this(objectMapper, Paths.get("src", "main", "resources", "data"));
+    public BudgetDataStore(
+            final ObjectMapper objectMapper,
+            @Value("${budget.data-dir:src/main/resources/data}")
+            final String dataDirectory
+    ) {
+        this(objectMapper, Paths.get(dataDirectory));
     }
 
     /**
