@@ -1,0 +1,8 @@
+target/
+reports/
+old_reports/
+postman/
+.git/
+.github/
+.idea/
+.vscode/
