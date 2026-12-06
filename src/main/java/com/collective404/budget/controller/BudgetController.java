@@ -19,6 +19,7 @@ import com.collective404.budget.service.BudgetReportResult;
 import com.collective404.budget.service.BudgetService;
 import com.collective404.budget.dto.CategoryUpdateRequest;
 import com.collective404.budget.validation.InputValidator;
+import com.collective404.budget.exception.BadRequestException;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -69,40 +70,19 @@ public class BudgetController {
         final String apiKey
     ) throws IOException {
         if (categoryRequest == null) {
-            final Map<String, Object> error = new HashMap<>();
-            error.put("success", false);
-            error.put("error", HttpStatus.BAD_REQUEST.value());
-            error.put("reason", "missing required value");
-            return ResponseEntity.badRequest().body(error);
+            throw new BadRequestException("missing required value");
         }
 
-        final Map<String, Object> result = budgetService.createCategory(
+        final BudgetService.CategoryCreationResult result =
+        budgetService.createCategory(
             apiKey == null ? null : apiKey.trim(),
             categoryRequest.getBudgetId(),
             categoryRequest.getBudgetName(),
             categoryRequest.getName(),
             categoryRequest.getLimit()
         );
-
-        if (Boolean.TRUE.equals(result.get("success"))) {
-            final Object returnValue = result.get("returnValue");
-            if (!(returnValue instanceof Category category)) {
-                throw new IllegalStateException(
-                    "BudgetService returned an invalid category result"
-                );
-            }
-            return ResponseEntity.status(HttpStatus.CREATED)
-                .body(CategoryResponse.from(
-                    category, (String) result.get("budgetName")));
-        }
-
-        final Object error = result.get("error");
-        if (!(error instanceof Integer statusCode)) {
-            throw new IllegalStateException(
-                "BudgetService returned an invalid error status"
-            );
-        }
-        return ResponseEntity.status(statusCode).body(result);
+        return ResponseEntity.status(HttpStatus.CREATED)
+        .body(CategoryResponse.from(result.category(), result.budgetName()));
     }
 
 /**
@@ -162,47 +142,38 @@ static ResponseEntity<Map<String, Object>> error(
  * Updates an existing budget category.
  *
  * @param request the category update request
+ * @param apiKey the caller's API key, resolved by the service against the
+ *               budget owner's client record
  * @return the updated category or error response
  * @throws IOException if a datastore operation fails
  */
 @PatchMapping("/budget/category")
 public ResponseEntity<?> updateCategory(
-        @RequestBody final CategoryUpdateRequest request)
+        @RequestBody final CategoryUpdateRequest request,
+        @RequestHeader(value = API_KEY_HEADER, required = false)
+        final String apiKey)
         throws IOException {
 
     if (request == null) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("success", false);
-        error.put("error", 400);
-        error.put("reason", "missing required value");
-        return ResponseEntity.badRequest().body(error);
+        throw new BadRequestException("missing required value");
     }
 
-    Map<String, Object> result;
-    try {
-        result = budgetService.updateCategory(
-            request.getClientId(), request.getBudgetId(),
-            request.getCategoryId(), request.getName(), request.getLimit());
-    } catch (IOException e) {
-            return error(HttpStatus.INTERNAL_SERVER_ERROR,
-                "Budget data is unavailable");
+    final BudgetService.CategoryUpdateResult result =
+        budgetService.updateCategory(
+                apiKey == null ? null : apiKey.trim(),
+                request.getBudgetId(),
+                request.getCategoryId(),
+                request.getName(),
+                request.getLimit());
 
-    }
+    final Category category = result.category();
+    final Map<String, Object> response = new HashMap<>();
+    response.put("id", category.getId());
+    response.put("name", category.getName());
+    response.put("limit", category.getLimit());
+    response.put("amountSpent", result.amountSpent());
+    response.put("remainingAmount", result.remainingAmount());
 
-    if (Boolean.TRUE.equals(result.get("success"))) {
-        Category category = (Category) result.get("returnValue");
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("id", category.getId());
-        response.put("name", category.getName());
-        response.put("limit", category.getLimit());
-        response.put("amountSpent", result.get("amountSpent"));
-        response.put("remainingAmount", result.get("remainingAmount"));
-
-        return ResponseEntity.ok(response);
-    }
-
-    int statusCode = (Integer) result.get("error");
-    return ResponseEntity.status(statusCode).body(result);
+    return ResponseEntity.ok(response);
 }
 }

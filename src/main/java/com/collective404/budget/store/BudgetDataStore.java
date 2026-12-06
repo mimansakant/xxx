@@ -2,6 +2,8 @@ package com.collective404.budget.store;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,10 @@ import java.util.List;
  */
 @Component
 public final class BudgetDataStore {
+
+    /** Logger for data-store diagnostics. */
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(BudgetDataStore.class);
 
     /** JSON mapper used for datastore files. */
     private final ObjectMapper objectMapper;
@@ -58,6 +64,7 @@ public final class BudgetDataStore {
     ) {
         this.objectMapper = objectMapper;
         this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        LOGGER.info("Budget data directory resolved to {}", this.dataDirectory);
     }
 
     /**
@@ -92,10 +99,17 @@ public final class BudgetDataStore {
     ) throws IOException {
         synchronized (lock) {
             final Path filePath = getDataFilePath(fileName);
+            final List<T> records;
             if (Files.size(filePath) == 0) {
-                return new ArrayList<>();
+                records = new ArrayList<>();
+            } else {
+                records = objectMapper.readValue(filePath.toFile(), typeRef);
             }
-            return objectMapper.readValue(filePath.toFile(), typeRef);
+            if ("budgets.json".equals(fileName) && LOGGER.isInfoEnabled()) {
+                LOGGER.info("Read {} budget records from {}",
+                        records.size(), filePath);
+            }
+            return records;
         }
     }
 

@@ -1,3 +1,4 @@
 target/
 .vscode
-.idea.DS_Store
+.idea
+postman/local-run.postman_environment.json

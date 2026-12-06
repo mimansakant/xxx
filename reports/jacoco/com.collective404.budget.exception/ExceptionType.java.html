@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExceptionType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Budget Service</a> &gt; <a href="index.source.html" class="el_package">com.collective404.budget.exception</a> &gt; <span class="el_source">ExceptionType.java</span></div><h1>ExceptionType.java</h1><pre class="source lang-java linenums">package com.collective404.budget.exception;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * Represents the types of runtime exceptions thrown by this service.
+ */
+
+<span class="fc" id="L9">public enum ExceptionType {</span>
+    /** A conflict between a request and existing data. */
+<span class="fc" id="L11">    CONFLICT_EX(HttpStatus.CONFLICT, &quot;Conflict&quot;),</span>
+    /** An I/O issue with the service's datastore. */
+<span class="fc" id="L13">    DATASTORE_EX(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Datastore unavailable&quot;),</span>
+    /** An item specified in the request was not found in the existing data. */
+<span class="fc" id="L15">    NOTFOUND_EX(HttpStatus.NOT_FOUND, &quot;Not found&quot;),</span>
+    /** The header of the caller did not include a valid API key. */
+<span class="fc" id="L17">    UNAUTHORIZED_EX(HttpStatus.UNAUTHORIZED, &quot;Unauthorized caller&quot;),</span>
+    /** The request accessed data not owned by the caller. */
+<span class="fc" id="L19">    FORBIDDEN_EX(HttpStatus.FORBIDDEN, &quot;Forbidden request&quot;);</span>
+
+    /**
+     * The HTTP status code to be returned by the API for the specified type
+     * of exception.
+     */
+    private final HttpStatus status;
+
+    /**
+     * The base message to be returned by the API for the specified type
+     * of exception.
+     */
+    private final String baseMessage;
+
+    /**
+     * Constructs an exception type with an HTTP status code and base message.
+     *
+     * @param status the HTTP status code
+     * @param baseMessage the base message
+     */
+<span class="fc" id="L39">    ExceptionType(final HttpStatus status, final String baseMessage) {</span>
+<span class="fc" id="L40">        this.status = status;</span>
+<span class="fc" id="L41">        this.baseMessage = baseMessage;</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Gets the base message of the exception type.
+     *
+     * @return the baseMessage
+     */
+    public String getBaseMessage() {
+<span class="fc" id="L50">        return baseMessage;</span>
+    }
+
+    /**
+     * Gets the HTTP status code of the exception type.
+     *
+     * @return the status
+     */
+    public HttpStatus getStatus() {
+<span class="fc" id="L59">        return status;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

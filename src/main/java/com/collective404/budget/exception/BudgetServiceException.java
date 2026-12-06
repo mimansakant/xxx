@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
  */
 
 public final class BudgetServiceException extends RuntimeException {
+    /** Serial version identifier. */
+    private static final long serialVersionUID = 1L;
 
     /** The exception type of this exception. */
     private final ExceptionType type;

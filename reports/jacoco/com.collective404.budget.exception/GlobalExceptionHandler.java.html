@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Budget Service</a> &gt; <a href="index.source.html" class="el_package">com.collective404.budget.exception</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.collective404.budget.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+
+/**
+ * Exception handler for the budget service.
+ */
+@ControllerAdvice
+<span class="fc" id="L12">public final class GlobalExceptionHandler {</span>
+
+    /**
+     * Exception handlers for BudgetServiceExceptions.
+     *
+     * @param e the exception
+     * @return an HTTP response entity with the message and status
+     * pertaining to the given exception
+     */
+    @ExceptionHandler(BudgetServiceException.class)
+    public ResponseEntity&lt;String&gt; handleBudgetServiceException(
+            final BudgetServiceException e
+    ) {
+<span class="fc" id="L25">        return new ResponseEntity&lt;&gt;(e.getMessage(), e.getStatus());</span>
+    }
+
+    /**
+     * Exception handlers for BadRequestExceptions.
+     *
+     * @param e the exception
+     * @return an HTTP response entity with the message and status
+     * pertaining to the given exception
+     */
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity&lt;String&gt; handleBadRequestException(
+            final BadRequestException e
+    ) {
+<span class="fc" id="L39">        return new ResponseEntity&lt;&gt;(e.getMessage(), e.getStatus());</span>
+    }
+
+    /**
+     * Exception handlers for other exceptions.
+     *
+     * @param e the exception
+     * @return an HTTP response entity with the message of the
+     * given exception and INTERNAL_SERVER_ERROR status
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;String&gt; handleGenericException(
+            final Exception e
+    ) {
+<span class="fc" id="L53">        String body = makeExceptionBody(e);</span>
+<span class="fc" id="L54">        return new ResponseEntity&lt;&gt;(body,</span>
+                HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    /**
+     * Creates the body for the generic exception handler.
+     *
+     * @param e the given exception
+     * @return a string with available details of the exception, if any
+     */
+    private static String makeExceptionBody(final Exception e) {
+<span class="fc" id="L65">        final StringBuilder base = new StringBuilder(</span>
+                &quot;An unexpected error occurred&quot;);
+<span class="fc" id="L67">        String message = e.getMessage();</span>
+<span class="fc" id="L68">        Throwable cause = e.getCause();</span>
+<span class="pc bpc" id="L69" title="2 of 4 branches missed.">        if (message != null &amp;&amp; !message.isBlank()) {</span>
+<span class="fc" id="L70">            base.append(&quot;: &quot;).append(message);</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        } else if (cause != null) {</span>
+<span class="nc" id="L72">            String causeMessage = cause.getMessage();</span>
+<span class="nc bnc" id="L73" title="All 4 branches missed.">            if (causeMessage != null &amp;&amp; !causeMessage.isBlank()) {</span>
+<span class="nc" id="L74">                base.append(&quot;: &quot;).append(causeMessage);</span>
+            } else {
+<span class="nc" id="L76">                base.append(&quot;: &quot;).append(cause.getLocalizedMessage());</span>
+            }
+        }
+<span class="fc" id="L79">        return base.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

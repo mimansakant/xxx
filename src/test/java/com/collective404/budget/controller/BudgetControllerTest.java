@@ -2,7 +2,9 @@ package com.collective404.budget.controller;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.collective404.budget.dto.BudgetReportResponse;
 import com.collective404.budget.dto.CategoryRequest;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.service.BudgetReportResult;
 import com.collective404.budget.service.BudgetService;
 import java.io.IOException;
@@ -181,24 +185,26 @@ class BudgetControllerTest {
 
     @Test
     void returnsForbiddenWhenBudgetDoesNotBelongToClient() throws IOException {
-        final Map<String, Object> error = Map.of(
-                "success", false,
-                "error", 403,
-                "reason", "budgetId does not belong to this client");
         when(budgetService.createCategory(
                 API_KEY, BUDGET_ID, "Budget1", "Food",
                 new BigDecimal("100.00")))
-                .thenReturn(error);
+                .thenThrow(new BudgetServiceException(
+                        "budgetId does not belong to this client",
+                        ExceptionType.FORBIDDEN_EX));
 
-        final ResponseEntity<?> response = controller.createCategory(
-                new CategoryRequest(
-                        BUDGET_ID, "Budget1", "Food", new BigDecimal("100.00")),
-                API_KEY);
+        final BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> controller.createCategory(
+                        new CategoryRequest(
+                                BUDGET_ID, "Budget1", "Food",
+                                new BigDecimal("100.00")),
+                        API_KEY));
 
         assertAll(
                 () -> assertEquals(HttpStatus.FORBIDDEN,
-                        response.getStatusCode(), "status 403"),
-                () -> assertSame(error, response.getBody(),
-                        "body is the service error"));
+                        exception.getStatus(), "status 403"),
+                () -> assertTrue(exception.getMessage().contains(
+                        "budgetId does not belong to this client"),
+                        "reason explains why"));
     }
 }
