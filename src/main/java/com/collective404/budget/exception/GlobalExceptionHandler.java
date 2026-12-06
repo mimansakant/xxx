@@ -62,19 +62,20 @@ public final class GlobalExceptionHandler {
      * @return a string with available details of the exception, if any
      */
     private static String makeExceptionBody(final Exception e) {
-        String base = "An unexpected error occurred";
+        final StringBuilder base = new StringBuilder(
+                "An unexpected error occurred");
         String message = e.getMessage();
         Throwable cause = e.getCause();
         if (message != null && !message.isBlank()) {
-            base += ": " + message;
+            base.append(": ").append(message);
         } else if (cause != null) {
             String causeMessage = cause.getMessage();
             if (causeMessage != null && !causeMessage.isBlank()) {
-                base += ": " + causeMessage;
+                base.append(": ").append(causeMessage);
             } else {
-                base += ": " + cause.getLocalizedMessage();
+                base.append(": ").append(cause.getLocalizedMessage());
             }
         }
-        return base;
+        return base.toString();
     }
 }

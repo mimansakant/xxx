@@ -19,8 +19,6 @@ public final class InputValidator {
     public static boolean isValidPurchaseRequest(
             final PurchaseRequest request) {
         return request != null
-                && request.getClientId() != null
-                && !request.getClientId().isBlank()
                 && request.getBudgetId() != null
                 && !request.getBudgetId().isBlank()
                 && request.getName() != null

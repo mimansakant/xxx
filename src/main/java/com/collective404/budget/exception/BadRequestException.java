@@ -7,7 +7,9 @@ import org.springframework.http.HttpStatus;
  * a malformed input, missing parameters.
  */
 
-public final class BadRequestException extends Exception {
+public final class BadRequestException extends RuntimeException {
+    /** Serial version identifier. */
+    private static final long serialVersionUID = 1L;
 
     /** The default base message. */
     private static final String BASE = "Bad request";

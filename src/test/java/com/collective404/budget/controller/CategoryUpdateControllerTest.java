@@ -1,6 +1,7 @@
 
 package com.collective404.budget.controller;
 
+import com.collective404.budget.exception.GlobalExceptionHandler;
 import com.collective404.budget.service.BudgetService;
 import com.collective404.budget.store.BudgetDataStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,7 +16,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,9 +29,15 @@ class CategoryUpdateControllerTest {
 
     /** Category update endpoint. */
     private static final String ENDPOINT = "/budget/category";
+    /** Header containing the API key. */
+    private static final String API_KEY_HEADER = "X-API-Key";
+    /** API key used to authenticate category updates. */
+    private static final String API_KEY = "client-key";
 
     /** Mock HTTP client for controller requests. */
     private MockMvc mockMvc;
+    /** Controller reused to verify framework handling without advice. */
+    private BudgetController controller;
 
     /** Temporary directory used by the file-backed datastore. */
     @TempDir
@@ -70,17 +79,18 @@ class CategoryUpdateControllerTest {
         final BudgetDataStore dataStore = new BudgetDataStore(
             new ObjectMapper(), tempDir);
 
-        mockMvc = MockMvcBuilders.standaloneSetup(
-            new BudgetController(new BudgetService(dataStore))).build();
+        controller = new BudgetController(new BudgetService(dataStore));
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
     void updateCategoryReturnsOk() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "name": "Food",
@@ -96,10 +106,10 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryNameOnly() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "name": "Food"
@@ -113,10 +123,10 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryLimitOnly() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "limit": 150.00
@@ -130,57 +140,59 @@ class CategoryUpdateControllerTest {
     @Test
     void updateCategoryReturnsBadRequest() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1"
                     }
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.error").value(400));
+            .andExpect(content().string(containsString(
+                        "no update fields provided")));
     }
 
     @Test
     void updateCategoryReturnsNotFound() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "missing-category",
                         "name": "Food"
                     }
                     """))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.error").value(404));
+            .andExpect(content().string(
+                        containsString("categoryId not found")));
     }
 
     @Test
     void updateCategoryReturnsConflict() throws Exception {
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "name": "rEnT"
                     }
                     """))
             .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.error").value(409))
-            .andExpect(jsonPath("$.existingCategoryId").value("category-2"));
+            .andExpect(content().string(containsString(
+                        "category with given name already exists")));
     }
 
     @Test
     void updateCategoryReturnsBadRequestForMalformedJson() throws Exception {
-        mockMvc.perform(patch(ENDPOINT)
+        final MockMvc mvcWithoutExceptionAdvice =
+                MockMvcBuilders.standaloneSetup(controller).build();
+        mvcWithoutExceptionAdvice.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{"))
             .andExpect(status().isBadRequest());
@@ -191,17 +203,18 @@ class CategoryUpdateControllerTest {
         Files.delete(tempDir.resolve("purchases.json"));
 
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, API_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-1",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "name": "Food"
                     }
                     """))
             .andExpect(status().isInternalServerError())
-            .andExpect(jsonPath("$.status").value(500));
+            .andExpect(content().string(containsString(
+                        "An unexpected error occurred")));
     }
 
     @Test
@@ -217,16 +230,17 @@ class CategoryUpdateControllerTest {
             """);
 
         mockMvc.perform(patch(ENDPOINT)
+                .header(API_KEY_HEADER, "other-key")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "clientId": "client-2",
                         "budgetId": "budget-1",
                         "categoryId": "category-1",
                         "name": "Food"
                     }
                     """))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.error").value(404));
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(containsString(
+                        "budgetId does not belong to this client")));
     }
 }

@@ -1,5 +1,7 @@
 package com.collective404.budget.service;
 
+import com.collective404.budget.exception.BadRequestException;
+import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.store.BudgetDataStore;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -8,20 +10,34 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for updating a category.
  */
 class CategoryUpdateServiceTest {
+
+    /** API key used to authenticate category updates. */
+    private static final String API_KEY = "client-key";
+    /** Name of the test budget. */
+    private static final String BUDGET_ID = "budget-1";
+    /** ID of the test category. */
+    private static final String CATEGORY_ID = "category-1";
+    /** Name of the test category. */
+    private static final String CATEGORY_NAME = "Food";
+    /** Limit used in category update tests. */
+    private static final String CATEGORY_LIMIT = "150.00";
+    /** File containing category fixtures. */
+    private static final String CATEGORIES_FILE = "categories.json";
 
     /** Service under test. */
     private BudgetService service;
@@ -43,7 +59,7 @@ class CategoryUpdateServiceTest {
               "clientName": "Client One"}]
             """);
 
-        Files.writeString(tempDir.resolve("categories.json"),
+        Files.writeString(tempDir.resolve(CATEGORIES_FILE),
             """
             [
                 {
@@ -67,103 +83,106 @@ class CategoryUpdateServiceTest {
     @Test
     void updatesExistingCategory() throws Exception {
 
-        Map<String, Object> result = service.updateCategory(
-            "client-1",
-            "budget-1",
-            "category-1",
-            "Food",
-            new BigDecimal("150.00")
+        BudgetService.CategoryUpdateResult result = service.updateCategory(
+            API_KEY,
+            BUDGET_ID,
+            CATEGORY_ID,
+            CATEGORY_NAME,
+            new BigDecimal(CATEGORY_LIMIT)
         );
 
-        assertTrue((Boolean) result.get("success"));
+        Category updated = result.category();
 
-        Category updated = (Category) result.get("returnValue");
-
-        assertEquals("category-1", updated.getId());
-        assertEquals("Food", updated.getName());
-        assertEquals(new BigDecimal("150.00"), updated.getLimit());
+        assertEquals(CATEGORY_ID, updated.getId());
+        assertEquals(CATEGORY_NAME, updated.getName());
+        assertEquals(new BigDecimal(CATEGORY_LIMIT), updated.getLimit());
+        assertEquals(new BigDecimal("0.00"), result.amountSpent());
+        assertEquals(new BigDecimal(CATEGORY_LIMIT), result.remainingAmount());
 
         ObjectMapper mapper = new ObjectMapper();
 
         List<Category> savedCategories = mapper.readValue(
-                tempDir.resolve("categories.json").toFile(),
+                tempDir.resolve(CATEGORIES_FILE).toFile(),
                 new TypeReference<List<Category>>() { });
 
         assertEquals(1, savedCategories.size());
-        assertEquals("Food", savedCategories.get(0).getName());
-        assertEquals(new BigDecimal("150.00"), savedCategories.get(0).getLimit()
+        assertEquals(CATEGORY_NAME, savedCategories.get(0).getName());
+        assertEquals(new BigDecimal(CATEGORY_LIMIT),
+                savedCategories.get(0).getLimit()
         );
     }
 
     @Test
     void updatesNameOnly() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-                "client-1", "budget-1", "category-1", "Food", null);
+        BudgetService.CategoryUpdateResult result = service.updateCategory(
+            API_KEY, BUDGET_ID, CATEGORY_ID, CATEGORY_NAME, null);
 
-        assertTrue((Boolean) result.get("success"));
-
-        Category updated = (Category) result.get("returnValue");
-        assertEquals("Food", updated.getName());
+        Category updated = result.category();
+        assertEquals(CATEGORY_NAME, updated.getName());
         assertEquals(new BigDecimal("200.00"), updated.getLimit());
     }
 
     @Test
     void updatesLimitOnly() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-                "client-1", "budget-1", "category-1", null,
-                new BigDecimal("150.00"));
+        BudgetService.CategoryUpdateResult result = service.updateCategory(
+            API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                new BigDecimal(CATEGORY_LIMIT));
 
-        assertTrue((Boolean) result.get("success"));
-
-        Category updated = (Category) result.get("returnValue");
+        Category updated = result.category();
         assertEquals("Groceries", updated.getName());
-        assertEquals(new BigDecimal("150.00"), updated.getLimit());
+        assertEquals(new BigDecimal(CATEGORY_LIMIT), updated.getLimit());
     }
 
     @Test
     void rejectsNoUpdateFields() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-                "client-1", "budget-1", "category-1", null, null);
+        BadRequestException exception = assertThrows(
+            BadRequestException.class,
+            () -> service.updateCategory(
+                    API_KEY, BUDGET_ID, CATEGORY_ID, null, null));
 
-        assertEquals(false, result.get("success"));
-        assertEquals(400, result.get("error"));
-        assertEquals("no update fields provided", result.get("reason"));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertTrue(exception.getMessage().contains(
+            "no update fields provided"));
     }
 
     @Test
     void rejectsInvalidName() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-            "client-1", "budget-1", "category-1", "123!@#", null);
+        BadRequestException exception = assertThrows(
+            BadRequestException.class,
+            () -> service.updateCategory(
+                    API_KEY, BUDGET_ID, CATEGORY_ID, "123!@#", null));
 
-        assertEquals(false, result.get("success"));
-        assertEquals(400, result.get("error"));
-        assertEquals("invalid category name", result.get("reason"));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertTrue(exception.getMessage().contains("invalid category name"));
     }
 
     @Test
     void rejectsInvalidLimit() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-            "client-1", "budget-1", "category-1", null,
-            new BigDecimal("-50.00"));
+        BadRequestException exception = assertThrows(
+            BadRequestException.class,
+            () -> service.updateCategory(
+                    API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                    new BigDecimal("-50.00")));
 
-        assertEquals(false, result.get("success"));
-        assertEquals(400, result.get("error"));
-        assertEquals("invalid limit", result.get("reason"));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertTrue(exception.getMessage().contains("invalid limit"));
     }
 
     @Test
     void rejectsUnknownCategory() throws Exception {
-        Map<String, Object> result = service.updateCategory(
-            "client-1", "budget-1", "missing-category", "Food", null);
+        BudgetServiceException exception = assertThrows(
+            BudgetServiceException.class,
+            () -> service.updateCategory(
+                    API_KEY, BUDGET_ID, "missing-category",
+                    CATEGORY_NAME, null));
 
-        assertEquals(false, result.get("success"));
-        assertEquals(404, result.get("error"));
-        assertEquals("categoryId not found", result.get("reason"));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+        assertTrue(exception.getMessage().contains("categoryId not found"));
     }
 
     @Test
     void rejectsDuplicateName() throws Exception {
-        Files.writeString(tempDir.resolve("categories.json"), """
+        Files.writeString(tempDir.resolve(CATEGORIES_FILE), """
             [
                 {
                     "budgetId": "budget-1",
@@ -180,24 +199,26 @@ class CategoryUpdateServiceTest {
             ]
             """);
 
-        Map<String, Object> result = service.updateCategory(
-            "client-1", "budget-1", "category-1", "rEnT", null);
+        BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.updateCategory(
+                        API_KEY, BUDGET_ID, CATEGORY_ID, "rEnT", null));
 
-        assertEquals(false, result.get("success"));
-        assertEquals(409, result.get("error"));
-        assertEquals("category-2", result.get("existingCategoryId"));
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        assertTrue(exception.getMessage().contains(
+                "category with given name already exists"));
     }
-    
+
     @Test
     void failedUpdateDoesNotModifyData() throws Exception {
-        Path file = tempDir.resolve("categories.json");
+        Path file = tempDir.resolve(CATEGORIES_FILE);
         String before = Files.readString(file);
 
-        Map<String, Object> result = service.updateCategory(
-            "client-1", "budget-1", "category-1", "123!@#",
-            new BigDecimal("150.00"));
+        assertThrows(BadRequestException.class,
+                () -> service.updateCategory(
+                        API_KEY, BUDGET_ID, CATEGORY_ID, "123!@#",
+                        new BigDecimal(CATEGORY_LIMIT)));
 
-        assertEquals(400, result.get("error"), "Should return 400");
         assertEquals(before, Files.readString(file),
             "Invalid update should not modify categories.json");
     }
@@ -214,10 +235,13 @@ class CategoryUpdateServiceTest {
             ]
             """);
 
-        Map<String, Object> result = service.updateCategory(
-            "client-2", "budget-1", "category-1", "Food", null);
+        BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.updateCategory(
+                        "other-key", BUDGET_ID, CATEGORY_ID,
+                        CATEGORY_NAME, null));
 
-        assertEquals(404, result.get("error"));
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
     }
 
 }

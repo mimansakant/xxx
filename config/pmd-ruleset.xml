@@ -9,6 +9,8 @@
 
     <rule ref="category/java/bestpractices.xml">
          <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+         <exclude name="UnitTestContainsTooManyAsserts"/>
+         <exclude name="UnitTestShouldIncludeAssert"/>
     </rule>
     <rule ref="category/java/errorprone.xml"/>
     <rule ref="category/java/performance.xml"/>

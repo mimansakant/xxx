@@ -2,7 +2,6 @@ package com.collective404.budget.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
 import com.collective404.budget.dto.PurchaseRequest;
+import com.collective404.budget.exception.BadRequestException;
+import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.model.Budget;
 import com.collective404.budget.model.Category;
 import com.collective404.budget.model.Client;
@@ -28,8 +29,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Tests for purchase creation, authorization, and deletion.
@@ -49,6 +48,8 @@ class PurchaseServiceTest {
     /** Id of the client under test. */
     private static final String CLIENT_ID =
             "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    /** API key of the client under test. */
+    private static final String API_KEY = "client-key";
     /** Name of the client under test. */
     private static final String CLIENT_NAME = "Client One";
     /** Id of a different client. */
@@ -139,9 +140,9 @@ class PurchaseServiceTest {
         stubCategory();
 
         final PurchaseDeleteResponse result =
-                service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID);
+                service.deletePurchase(API_KEY, BUDGET_ID, PURCHASE_ID);
 
-        assertEquals(new BigDecimal("30.00"), result.getAmountSpent(),
+        assertEquals(new BigDecimal("30.00"), result.amountSpent(),
                 "spent should be the sum of the remaining purchases");
     }
 
@@ -153,9 +154,9 @@ class PurchaseServiceTest {
         stubCategory();
 
         final PurchaseDeleteResponse result =
-                service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID);
+                service.deletePurchase(API_KEY, BUDGET_ID, PURCHASE_ID);
 
-        assertEquals(new BigDecimal("70.00"), result.getAmountRemaining(),
+        assertEquals(new BigDecimal("70.00"), result.amountRemaining(),
                 "remaining should be the limit minus the recalculated spent");
     }
 
@@ -167,9 +168,9 @@ class PurchaseServiceTest {
         stubCategory();
 
         final PurchaseDeleteResponse result =
-                service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID);
+                service.deletePurchase(API_KEY, BUDGET_ID, PURCHASE_ID);
 
-        assertEquals(PURCHASE_ID, result.getPurchaseId(),
+        assertEquals(PURCHASE_ID, result.purchaseId(),
                 "response should echo the deleted purchase id");
     }
 
@@ -181,7 +182,7 @@ class PurchaseServiceTest {
         final List<Purchase> purchases = twoPurchases();
         stubPurchases(purchases);
 
-        service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID);
+        service.deletePurchase(API_KEY, BUDGET_ID, PURCHASE_ID);
 
         final boolean stillPresent = purchases.stream()
                 .anyMatch(p -> PURCHASE_ID.equals(p.getId()));
@@ -190,45 +191,69 @@ class PurchaseServiceTest {
     }
 
     @Test
-    void deleteUnknownClientReturnsNull() throws IOException {
+    void deleteWithUnknownApiKeyThrowsBadRequest() throws IOException {
         doReturn(List.of())
                 .when(dataStore).readList(eq(CLIENTS_FILE), any());
 
-        assertNull(service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID),
-                "deleting for an unknown client should return null");
+        final BadRequestException exception = assertThrows(
+                BadRequestException.class,
+                () -> service.deletePurchase(
+                        "unknown-key", BUDGET_ID, PURCHASE_ID));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus(),
+                "an unknown API key should return 400");
     }
 
     @Test
-    void deleteBudgetOwnedByAnotherClientReturnsNull() throws IOException {
+    void deleteWithMissingApiKeyThrowsBadRequest() throws IOException {
+        final BadRequestException exception = assertThrows(
+                BadRequestException.class,
+                () -> service.deletePurchase(
+                        null, BUDGET_ID, PURCHASE_ID));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus(),
+                "a missing API key should return 400");
+    }
+
+    @Test
+    void deleteBudgetOwnedByAnotherClientThrowsForbidden()
+            throws IOException {
         stubClient();
         stubBudgetOwnedBy(OTHER_CLIENT_ID);
 
-        assertNull(service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID),
-                "deleting from a budget owned by another client returns null");
+        assertDeleteFailure(
+                PURCHASE_ID,
+                HttpStatus.FORBIDDEN,
+                "Forbidden request: Client cannot access this budget");
     }
 
     @Test
-    void deleteUnknownBudgetReturnsNull() throws IOException {
+    void deleteUnknownBudgetThrowsNotFound() throws IOException {
         stubClient();
         doReturn(List.of())
                 .when(dataStore).readList(eq(BUDGETS_FILE), any());
 
-        assertNull(service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID),
-                "deleting for an unknown budget should return null");
+        assertDeleteFailure(
+                PURCHASE_ID,
+                HttpStatus.NOT_FOUND,
+                "Not found: Budget not found");
     }
 
     @Test
-    void deleteUnknownPurchaseReturnsNull() throws IOException {
+    void deleteUnknownPurchaseThrowsNotFound() throws IOException {
         stubClient();
         stubBudgetOwnedBy(CLIENT_ID);
         stubPurchases(twoPurchases());
 
-        assertNull(service.deletePurchase(CLIENT_ID, BUDGET_ID, MISSING_ID),
-                "deleting an unknown purchase should return null");
+        assertDeleteFailure(
+                MISSING_ID,
+                HttpStatus.NOT_FOUND,
+                "Not found: Purchase " + MISSING_ID
+                        + " not found in budget " + BUDGET_ID);
     }
 
     @Test
-    void deletePurchaseInDifferentBudgetReturnsNull() throws IOException {
+    void deletePurchaseInDifferentBudgetThrowsNotFound() throws IOException {
         stubClient();
         stubBudgetOwnedBy(CLIENT_ID);
         stubPurchases(twoPurchases());
@@ -237,18 +262,48 @@ class PurchaseServiceTest {
                 new BigDecimal("100.00"))))
                 .when(dataStore).readList(eq(CATEGORIES_FILE), any());
 
-        assertNull(service.deletePurchase(CLIENT_ID, BUDGET_ID, PURCHASE_ID),
-                "a purchase whose category is in another budget returns null");
+        assertDeleteFailure(
+                PURCHASE_ID,
+                HttpStatus.NOT_FOUND,
+                "Not found: Purchase category not found in this budget");
+    }
+
+    private void assertDeleteFailure(
+            final String purchaseId,
+            final HttpStatus expectedStatus,
+            final String expectedMessage) throws IOException {
+        final BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.deletePurchase(
+                        API_KEY, BUDGET_ID, purchaseId));
+
+        assertEquals(expectedStatus, exception.getStatus(),
+                "the failure should use the expected HTTP status");
+        assertEquals(expectedMessage, exception.getMessage(),
+                "the failure should describe the specific cause");
     }
 
     @Test
     void rejectsOtherClientsBudget() throws IOException {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner("other-client", false);
-        assertThrows(ResponseStatusException.class,
+        assertThrows(BudgetServiceException.class,
                 () -> purchaseService.createPurchase(
-                        request(), CATEGORY_ID),
+                        request(), API_KEY, CATEGORY_ID),
                 "A client must not add purchases to another client's budget");
+    }
+
+    @Test
+    void createWithUnknownApiKeyThrowsBadRequest() throws IOException {
+        doReturn(List.of(new Client(CLIENT_ID, CLIENT_NAME, API_KEY)))
+                .when(dataStore).readList(eq(CLIENTS_FILE), any());
+        final BadRequestException exception = assertThrows(
+                BadRequestException.class,
+                () -> service.createPurchase(
+                        request(), "invalid-key", CATEGORY_ID));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus(),
+                "an invalid API key should return 400");
     }
 
     @Test
@@ -265,7 +320,7 @@ class PurchaseServiceTest {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner(CLIENT_NAME, true);
         final Purchase created = purchaseService.createPurchase(
-                request(), CATEGORY_ID);
+                request(), API_KEY, CATEGORY_ID).purchase();
         assertEquals(CATEGORY_ID, created.getCategoryId(),
                 "The purchase must use the requested category");
     }
@@ -275,18 +330,19 @@ class PurchaseServiceTest {
         final PurchaseService purchaseService =
                 serviceWithBudgetOwner(CLIENT_NAME, true);
         final Purchase created = purchaseService.createPurchase(
-                request(), CATEGORY_ID);
+                request(), API_KEY, CATEGORY_ID).purchase();
         assertEquals(PURCHASE_AMOUNT, created.getAmount(),
                 "The purchase must keep the requested amount");
     }
 
-    private HttpStatusCode statusWhenCreatingPurchase(
+    private HttpStatus statusWhenCreatingPurchase(
             final PurchaseService purchaseService) throws IOException {
         try {
-            purchaseService.createPurchase(request(), CATEGORY_ID);
+            purchaseService.createPurchase(
+                    request(), API_KEY, CATEGORY_ID);
             return HttpStatus.CREATED;
-        } catch (ResponseStatusException exception) {
-            return exception.getStatusCode();
+        } catch (BudgetServiceException exception) {
+            return exception.getStatus();
         }
     }
 
@@ -296,7 +352,7 @@ class PurchaseServiceTest {
         final BudgetDataStore store = org.mockito.Mockito.mock(
                 BudgetDataStore.class);
         when(store.readList(eq(CLIENTS_FILE), any())).thenReturn(
-                List.of(new Client(CLIENT_ID, CLIENT_NAME, "client-key")));
+                List.of(new Client(CLIENT_ID, CLIENT_NAME, API_KEY)));
         when(store.readList(eq(BUDGETS_FILE), any())).thenReturn(
                 List.of(new Budget(BUDGET_ID, "Budget", owner)));
         if (includeCategory) {
@@ -308,7 +364,6 @@ class PurchaseServiceTest {
 
     private PurchaseRequest request() {
         final PurchaseRequest request = new PurchaseRequest();
-        request.setClientId(CLIENT_ID);
         request.setBudgetId(BUDGET_ID);
         request.setName("Lunch");
         request.setAmount(PURCHASE_AMOUNT);
