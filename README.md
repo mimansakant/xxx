@@ -308,6 +308,81 @@ The companion client's Playwright browser-test setup and run instructions are
 in [client/PLAYWRIGHT.md](client/PLAYWRIGHT.md). The current browser test is a
 UI smoke test; full client/service workflows are not implemented yet.
 
+## Cloud deployment (GCP)
+
+The service runs on **Google Cloud Run**. Cloud Build builds the container
+from the `Dockerfile` in this repo, and a **Cloud Storage bucket** is mounted
+into the container as the folder holding the JSON datastore, so data persists
+across restarts and redeploys.
+
+**Live service URL:** `REPLACE_WITH_CLOUD_RUN_URL`
+
+### How it's configured
+
+| File | Purpose |
+| --- | --- |
+| `Dockerfile` | Builds the executable jar with Maven, then runs it on a Java 21 runtime image |
+| `deploy/docker-entrypoint.sh` | Seeds any missing data files from `src/main/resources/data`, then starts the service |
+| `deploy/deploy-cloud-run.sh` | Enables the GCP APIs, creates the data bucket, and deploys to Cloud Run |
+| `src/main/resources/application.properties` | Reads `PORT` (set by Cloud Run) and `BUDGET_DATA_DIR` (the data folder) |
+| `postman/cloud.postman_environment.json` | Postman environment for the deployed service |
+
+Notes on the setup:
+
+- The service is limited to **one instance** (`--max-instances 1`). The
+  datastore protects its JSON files with an in-process lock, so every request
+  has to reach the same instance for reads and writes to stay consistent.
+  One instance still handles many concurrent requests from many clients.
+- When the service is idle, Cloud Run scales it to zero. The first request
+  afterwards takes a few seconds while it starts up; no data is lost because
+  it lives in the bucket.
+- No secrets are stored in the repo or the deployment config. Clients
+  authenticate with the `X-API-Key` header.
+
+### Deploying
+
+Prerequisites: a GCP project with billing enabled (education credits work)
+and the `gcloud` CLI. The easiest place to run this is
+[Cloud Shell](https://shell.cloud.google.com), which already has `gcloud`
+installed and logged in.
+
+```sh
+git clone https://github.com/mimansakant/xxx.git
+cd xxx
+PROJECT_ID=<your-project-id> ./deploy/deploy-cloud-run.sh
+```
+
+The script prints the service URL when it finishes. Rerun the same command to
+deploy a new version. Optional overrides: `REGION` (default `us-east1`),
+`SERVICE` (default `budget-service`), and `BUCKET`
+(default `<project-id>-budget-data`).
+
+### Calling the deployed service
+
+Any HTTP client works. Replace the URL, API key, and budget ID:
+
+```sh
+curl -H "X-API-Key: <client api key>" \
+  https://<service-url>/budget/<budgetId>
+```
+
+To run the Postman collections against the cloud, import
+`postman/cloud.postman_environment.json`, set `baseUrl` to the service URL, and
+fill in the API keys and budget IDs.
+
+To see server logs:
+
+```sh
+gcloud run services logs read budget-service --region us-east1
+```
+
+### Running the same container locally (optional)
+
+```sh
+docker build -t budget-service .
+docker run -p 8080:8080 budget-service
+```
+
 ## Repository layout
 
 ```text
@@ -316,8 +391,12 @@ UI smoke test; full client/service workflows are not implemented yet.
 ├── config/
 │   ├── checkstyle.xml
 │   └── pmd-ruleset.xml
+├── deploy/
+│   ├── deploy-cloud-run.sh
+│   └── docker-entrypoint.sh
 ├── postman/
 │   ├── budget-api.postman_collection.json
+│   ├── cloud.postman_environment.json
 │   └── local.postman_environment.json
 ├── reports/
 │   ├── checkstyle/
@@ -328,6 +407,7 @@ UI smoke test; full client/service workflows are not implemented yet.
 │   │   ├── resources/data/
 │   │   └── java/com/collective404/budget/
 │   └── test/java/com/collective404/budget/
+├── Dockerfile
 ├── client/
 │   ├── src/
 │   ├── pom.xml
