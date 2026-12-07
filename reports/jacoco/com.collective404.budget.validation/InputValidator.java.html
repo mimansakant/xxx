@@ -60,10 +60,8 @@ public final class InputValidator {
 <span class="nc" id="L60">        } catch (NumberFormatException e) {</span>
 <span class="nc" id="L61">            return false;</span>
 <span class="fc" id="L62">        }</span>
-<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (limitNum.scale() &gt; 2 || limitNum.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
-<span class="fc" id="L64">            return false;</span>
-        }
-<span class="fc" id="L66">        return true;</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        return limitNum.scale() &lt;= 2</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">                &amp;&amp; limitNum.compareTo(BigDecimal.ZERO) &gt; 0;</span>
     }
 
     /**
@@ -74,12 +72,9 @@ public final class InputValidator {
      * @return true if the amount is valid
      */
     public static boolean isValidAmount(final BigDecimal amount) {
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (amount == null</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">                || amount.compareTo(BigDecimal.ZERO) &lt;= 0</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">                || amount.scale() &gt; 2) {</span>
-<span class="fc" id="L80">            return false;</span>
-        }
-<span class="fc" id="L82">        return true;</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        return amount != null</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                &amp;&amp; amount.compareTo(BigDecimal.ZERO) &gt; 0</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                &amp;&amp; amount.scale() &lt;= 2;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

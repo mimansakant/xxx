@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -21,25 +22,35 @@ import java.util.List;
 public final class BudgetDataStore {
 
     /** Logger for data-store diagnostics. */
-<span class="fc" id="L24">    private static final Logger LOGGER =</span>
-<span class="fc" id="L25">            LoggerFactory.getLogger(BudgetDataStore.class);</span>
+<span class="fc" id="L25">    private static final Logger LOGGER =</span>
+<span class="fc" id="L26">            LoggerFactory.getLogger(BudgetDataStore.class);</span>
 
     /** JSON mapper used for datastore files. */
     private final ObjectMapper objectMapper;
     /** Directory containing the JSON datastore files. */
     private final Path dataDirectory;
     /** Lock shared by all operations on this store. */
-<span class="fc" id="L32">    private final Object lock = new Object();</span>
+<span class="fc" id="L33">    private final Object lock = new Object();</span>
 
     /**
-     * Creates a store using the default data directory.
+     * Creates a store using the configured data directory.
+     *
+     * &lt;p&gt;The directory comes from the {@code budget.data-dir} property
+     * (set by the {@code BUDGET_DATA_DIR} environment variable in the
+     * cloud deployment). Locally it falls back to the repository's
+     * {@code src/main/resources/data} folder.&lt;/p&gt;
      *
      * @param objectMapper the JSON mapper
+     * @param dataDirectory the directory containing the data files
      */
     @Autowired
-    public BudgetDataStore(final ObjectMapper objectMapper) {
-<span class="nc" id="L41">        this(objectMapper, Paths.get(&quot;src&quot;, &quot;main&quot;, &quot;resources&quot;, &quot;data&quot;));</span>
-<span class="nc" id="L42">    }</span>
+    public BudgetDataStore(
+            final ObjectMapper objectMapper,
+            @Value(&quot;${budget.data-dir:src/main/resources/data}&quot;)
+            final String dataDirectory
+    ) {
+<span class="nc" id="L52">        this(objectMapper, Paths.get(dataDirectory));</span>
+<span class="nc" id="L53">    }</span>
 
     /**
      * Creates a store using the specified data directory.
@@ -50,11 +61,11 @@ public final class BudgetDataStore {
     public BudgetDataStore(
             final ObjectMapper objectMapper,
             final Path dataDirectory
-<span class="fc" id="L53">    ) {</span>
-<span class="fc" id="L54">        this.objectMapper = objectMapper;</span>
-<span class="fc" id="L55">        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();</span>
-<span class="fc" id="L56">        LOGGER.info(&quot;Budget data directory resolved to {}&quot;, this.dataDirectory);</span>
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L64">    ) {</span>
+<span class="fc" id="L65">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L66">        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();</span>
+<span class="fc" id="L67">        LOGGER.info(&quot;Budget data directory resolved to {}&quot;, this.dataDirectory);</span>
+<span class="fc" id="L68">    }</span>
 
     /**
      * Runs a multi-step data operation while preventing other store operations
@@ -68,8 +79,8 @@ public final class BudgetDataStore {
     public &lt;T&gt; T withExclusiveLock(
             final DataStoreOperation&lt;T&gt; operation
     ) throws IOException {
-<span class="fc" id="L71">        synchronized (lock) {</span>
-<span class="fc" id="L72">            return operation.execute();</span>
+<span class="fc" id="L82">        synchronized (lock) {</span>
+<span class="fc" id="L83">            return operation.execute();</span>
         }
     }
 
@@ -86,19 +97,19 @@ public final class BudgetDataStore {
             final String fileName,
             final TypeReference&lt;List&lt;T&gt;&gt; typeRef
     ) throws IOException {
-<span class="fc" id="L89">        synchronized (lock) {</span>
-<span class="fc" id="L90">            final Path filePath = getDataFilePath(fileName);</span>
+<span class="fc" id="L100">        synchronized (lock) {</span>
+<span class="fc" id="L101">            final Path filePath = getDataFilePath(fileName);</span>
             final List&lt;T&gt; records;
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">            if (Files.size(filePath) == 0) {</span>
-<span class="nc" id="L93">                records = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">            if (Files.size(filePath) == 0) {</span>
+<span class="nc" id="L104">                records = new ArrayList&lt;&gt;();</span>
             } else {
-<span class="fc" id="L95">                records = objectMapper.readValue(filePath.toFile(), typeRef);</span>
+<span class="fc" id="L106">                records = objectMapper.readValue(filePath.toFile(), typeRef);</span>
             }
-<span class="pc bpc" id="L97" title="1 of 4 branches missed.">            if (&quot;budgets.json&quot;.equals(fileName) &amp;&amp; LOGGER.isInfoEnabled()) {</span>
-<span class="fc" id="L98">                LOGGER.info(&quot;Read {} budget records from {}&quot;,</span>
-<span class="fc" id="L99">                        records.size(), filePath);</span>
+<span class="pc bpc" id="L108" title="1 of 4 branches missed.">            if (&quot;budgets.json&quot;.equals(fileName) &amp;&amp; LOGGER.isInfoEnabled()) {</span>
+<span class="fc" id="L109">                LOGGER.info(&quot;Read {} budget records from {}&quot;,</span>
+<span class="fc" id="L110">                        records.size(), filePath);</span>
             }
-<span class="fc" id="L101">            return records;</span>
+<span class="fc" id="L112">            return records;</span>
         }
     }
 
@@ -114,21 +125,21 @@ public final class BudgetDataStore {
             final String fileName,
             final List&lt;T&gt; list
     ) throws IOException {
-<span class="fc" id="L117">        synchronized (lock) {</span>
-<span class="fc" id="L118">            final Path filePath = getDataFilePath(fileName);</span>
-<span class="fc" id="L119">            Files.createDirectories(filePath.getParent());</span>
-<span class="fc" id="L120">            objectMapper.writerWithDefaultPrettyPrinter()</span>
-<span class="fc" id="L121">                    .writeValue(filePath.toFile(), list);</span>
-<span class="fc" id="L122">        }</span>
-<span class="fc" id="L123">    }</span>
+<span class="fc" id="L128">        synchronized (lock) {</span>
+<span class="fc" id="L129">            final Path filePath = getDataFilePath(fileName);</span>
+<span class="fc" id="L130">            Files.createDirectories(filePath.getParent());</span>
+<span class="fc" id="L131">            objectMapper.writerWithDefaultPrettyPrinter()</span>
+<span class="fc" id="L132">                    .writeValue(filePath.toFile(), list);</span>
+<span class="fc" id="L133">        }</span>
+<span class="fc" id="L134">    }</span>
 
     private Path getDataFilePath(final String fileName) {
-<span class="fc" id="L126">        final Path filePath = dataDirectory.resolve(fileName).normalize();</span>
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        if (!filePath.startsWith(dataDirectory)) {</span>
-<span class="nc" id="L128">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L137">        final Path filePath = dataDirectory.resolve(fileName).normalize();</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (!filePath.startsWith(dataDirectory)) {</span>
+<span class="nc" id="L139">            throw new IllegalArgumentException(</span>
                     &quot;Data file must be inside the data directory&quot;);
         }
-<span class="fc" id="L131">        return filePath;</span>
+<span class="fc" id="L142">        return filePath;</span>
     }
 
     @FunctionalInterface

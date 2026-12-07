@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
 import com.collective404.budget.dto.PurchaseRequest;
@@ -335,6 +337,39 @@ class PurchaseServiceTest {
                 "The purchase must keep the requested amount");
     }
 
+    @Test
+    void ownerPurchaseIsPersisted() throws IOException {
+        final BudgetDataStore store = org.mockito.Mockito.mock(
+                BudgetDataStore.class);
+        lenient().when(store.withExclusiveLock(any())).thenAnswer(
+                invocation -> invocation
+                        .<DataStoreOperation<?>>getArgument(0).execute());
+        when(store.readList(eq(CLIENTS_FILE), any())).thenReturn(
+                List.of(new Client(CLIENT_ID, CLIENT_NAME, API_KEY)));
+        when(store.readList(eq(BUDGETS_FILE), any())).thenReturn(
+                List.of(new Budget(BUDGET_ID, "Budget", CLIENT_NAME)));
+        when(store.readList(eq(CATEGORIES_FILE), any())).thenReturn(
+                List.of(foodCategory()));
+        when(store.readList(eq(PURCHASES_FILE), any())).thenReturn(
+                new ArrayList<>());
+        final PurchaseService purchaseService =
+                new PurchaseService(store);
+
+        final Purchase created = purchaseService.createPurchase(
+                request(), API_KEY, CATEGORY_ID).purchase();
+
+        verify(store).writeList(
+                eq(PURCHASES_FILE),
+                argThat(purchases -> {
+                    if (purchases == null || purchases.size() != 1) {
+                        return false;
+                    }
+                    final Object persisted = purchases.get(0);
+                    return persisted instanceof Purchase purchase
+                            && purchase.getId().equals(created.getId());
+                }));
+    }
+
     private HttpStatus statusWhenCreatingPurchase(
             final PurchaseService purchaseService) throws IOException {
         try {
@@ -358,7 +393,12 @@ class PurchaseServiceTest {
         if (includeCategory) {
             when(store.readList(eq(CATEGORIES_FILE), any())).thenReturn(
                     List.of(foodCategory()));
+            when(store.readList(eq(PURCHASES_FILE), any())).thenReturn(
+                    new ArrayList<>());
         }
+        lenient().when(store.withExclusiveLock(any())).thenAnswer(
+                invocation -> invocation
+                        .<DataStoreOperation<?>>getArgument(0).execute());
         return new PurchaseService(store);
     }
 

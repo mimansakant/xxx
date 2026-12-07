@@ -50,8 +50,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
     public ResponseEntity&lt;String&gt; handleGenericException(
             final Exception e
     ) {
-<span class="fc" id="L53">        String body = makeExceptionBody(e);</span>
-<span class="fc" id="L54">        return new ResponseEntity&lt;&gt;(body,</span>
+<span class="nc" id="L53">        String body = makeExceptionBody(e);</span>
+<span class="nc" id="L54">        return new ResponseEntity&lt;&gt;(body,</span>
                 HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -62,12 +62,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
      * @return a string with available details of the exception, if any
      */
     private static String makeExceptionBody(final Exception e) {
-<span class="fc" id="L65">        final StringBuilder base = new StringBuilder(</span>
+<span class="nc" id="L65">        final StringBuilder base = new StringBuilder(</span>
                 &quot;An unexpected error occurred&quot;);
-<span class="fc" id="L67">        String message = e.getMessage();</span>
-<span class="fc" id="L68">        Throwable cause = e.getCause();</span>
-<span class="pc bpc" id="L69" title="2 of 4 branches missed.">        if (message != null &amp;&amp; !message.isBlank()) {</span>
-<span class="fc" id="L70">            base.append(&quot;: &quot;).append(message);</span>
+<span class="nc" id="L67">        String message = e.getMessage();</span>
+<span class="nc" id="L68">        Throwable cause = e.getCause();</span>
+<span class="nc bnc" id="L69" title="All 4 branches missed.">        if (message != null &amp;&amp; !message.isBlank()) {</span>
+<span class="nc" id="L70">            base.append(&quot;: &quot;).append(message);</span>
 <span class="nc bnc" id="L71" title="All 2 branches missed.">        } else if (cause != null) {</span>
 <span class="nc" id="L72">            String causeMessage = cause.getMessage();</span>
 <span class="nc bnc" id="L73" title="All 4 branches missed.">            if (causeMessage != null &amp;&amp; !causeMessage.isBlank()) {</span>
@@ -76,7 +76,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 <span class="nc" id="L76">                base.append(&quot;: &quot;).append(cause.getLocalizedMessage());</span>
             }
         }
-<span class="fc" id="L79">        return base.toString();</span>
+<span class="nc" id="L79">        return base.toString();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
