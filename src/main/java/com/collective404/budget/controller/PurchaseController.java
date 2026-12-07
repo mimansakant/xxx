@@ -3,9 +3,12 @@ package com.collective404.budget.controller;
 import com.collective404.budget.dto.PurchaseRequest;
 import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.dto.PurchaseDeleteResponse;
+import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
 import com.collective404.budget.validation.InputValidator;
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.BadRequestException;
 import java.io.IOException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /** REST endpoint for recording purchases. */
 @RestController
@@ -41,16 +45,18 @@ public final class PurchaseController {
      * @param request purchase information
      * @param apiKey the caller's API key
      * @return the newly created purchase
-     * @throws IOException when the datastore cannot be accessed
+     * @throws BudgetServiceException when the datastore cannot be accessed
+     * @throws BadRequestException if the purchase request is invalid
      */
     @PostMapping
     public ResponseEntity<Purchase> addPurchase(
             @RequestBody final PurchaseRequest request,
-            @RequestHeader(
-                    value = BudgetController.API_KEY_HEADER,
-                    required = false) final String apiKey)
-            throws IOException {
+            @RequestHeader(value = BudgetController.API_KEY_HEADER, required = false)
+            final String apiKey
+    ) throws BudgetServiceException, BadRequestException {
+
         if (!InputValidator.isValidPurchaseRequest(request)) {
+            throw new BadRequestException("Invalid purchase request");
             throw new BadRequestException("Invalid purchase request");
         }
         if (apiKey == null || apiKey.isBlank()) {
@@ -58,16 +64,22 @@ public final class PurchaseController {
                     "Missing " + BudgetController.API_KEY_HEADER + " header");
         }
 
-        final PurchaseService.PurchaseCreationResult result =
-                purchaseService.createPurchase(
-                        request, apiKey.trim(), request.getCategory());
-        final Purchase purchase = result.purchase();
-        purchaseService.savePurchase(purchase);
+        final PurchaseService.PurchaseCreationResult result;
+        final Purchase purchase;
+        try {
+            result = purchaseService.createPurchase(
+                            request, apiKey.trim(), request.getCategory());
+            purchase = result.purchase();
+        }
+        catch(IOException e) {
+            throw new BudgetServiceException(ExceptionType.DATASTORE_EX, "Purchase data is unavailable");
+        }
+
         return ResponseEntity.status(HttpStatus.CREATED).body(purchase);
     }
 
     /**
-     * Deletes a purchase from a budget owned by the API key's client.
+     * Deletes a purchase that belongs to the given client and budget.
      *
      * <p>Returns 200 with the recalculated category totals on success, 400 if
      * an ID or API key is missing or malformed, 403 if the client does not
@@ -78,7 +90,8 @@ public final class PurchaseController {
      * @param apiKey the caller's API key
      * @param budgetId the budget the purchase belongs to
      * @return the recalculated totals or an error body
-     * @throws IOException if a datastore operation fails
+     * @throws BudgetServiceException when the datastore can't be accessed
+     * @throws BadRequestException if any portion of the request is invalid or missing
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletePurchase(
@@ -87,23 +100,27 @@ public final class PurchaseController {
             final String budgetId,
             @RequestHeader(
                     value = BudgetController.API_KEY_HEADER,
-                    required = false) final String apiKey)
-            throws IOException {
+                    required = false) final String apiKey
+    ) throws BudgetServiceException, BadRequestException {
         if (!InputValidator.isValidUuid(budgetId)) {
-            throw new BadRequestException(
-                    "budgetId must be a valid UUID");
+            throw new BadRequestException("BudgetId must be a valid UUID");
         }
         if (!InputValidator.isValidUuid(id)) {
-            throw new BadRequestException(
-                    "purchase id must be a valid UUID");
+            throw new BadRequestException("Purchase id must be a valid UUID");
         }
         if (apiKey == null || apiKey.isBlank()) {
             throw new BadRequestException(
                     "Missing " + BudgetController.API_KEY_HEADER + " header");
         }
-        final PurchaseDeleteResponse result =
-                purchaseService.deletePurchase(
-                        apiKey.trim(), budgetId, id);
+
+        final PurchaseDeleteResponse result;
+        try{
+            result = purchaseService.deletePurchase(
+                    apiKey.trim(), budgetId, id);
+        }
+        catch(IOException e) {
+            throw new BudgetServiceException(ExceptionType.DATASTORE_EX, "Purchase data is unavailable");
+        }
         return ResponseEntity.ok(result);
     }
 }
