@@ -90,12 +90,13 @@ public final class PurchaseService {
                 .findFirst().orElse(null);
         if (budget == null) {
             throw new BudgetServiceException(
-                    "Budget not found", ExceptionType.NOTFOUND_EX);
+                    ExceptionType.NOTFOUND_EX,
+                    "Budget not found");
         }
         if (!budgetBelongsToClient(budget, client)) {
             throw new BudgetServiceException(
-                    "Client cannot access this budget",
-                    ExceptionType.FORBIDDEN_EX);
+                    ExceptionType.FORBIDDEN_EX,
+                    "Client cannot access this budget");
         }
 
         final String resolvedCategoryId =
@@ -113,7 +114,8 @@ public final class PurchaseService {
                 .findFirst().orElse(null);
         if (matchingCategory == null) {
             throw new BudgetServiceException(
-                    "Category not found", ExceptionType.NOTFOUND_EX);
+                    ExceptionType.NOTFOUND_EX,
+                    "Category not found");
         }
         return new PurchaseCreationResult(new Purchase(
                 matchingCategory.getId(),
@@ -171,12 +173,13 @@ public final class PurchaseService {
                     .findFirst().orElse(null);
             if (budget == null) {
                 throw new BudgetServiceException(
-                        "Budget not found", ExceptionType.NOTFOUND_EX);
+                        ExceptionType.NOTFOUND_EX,
+                        "Budget not found");
             }
             if (!budgetBelongsToClient(budget, client)) {
                 throw new BudgetServiceException(
-                        "Client cannot access this budget",
-                        ExceptionType.FORBIDDEN_EX);
+                        ExceptionType.FORBIDDEN_EX,
+                        "Client cannot access this budget");
             }
 
             final List<Purchase> purchases = dataStore.readList(
@@ -199,8 +202,8 @@ public final class PurchaseService {
                     .orElse(null);
             if (category == null) {
                 throw new BudgetServiceException(
-                        "Purchase category not found in this budget",
-                        ExceptionType.NOTFOUND_EX);
+                        ExceptionType.NOTFOUND_EX,
+                        "Purchase category not found in this budget");
             }
 
             purchases.removeIf(p -> purchaseId.equals(p.getId()));
@@ -237,8 +240,8 @@ public final class PurchaseService {
             final String purchaseId,
             final String budgetId) {
         return new BudgetServiceException(
-                "Purchase " + purchaseId + " not found in budget " + budgetId,
-                ExceptionType.NOTFOUND_EX);
+                ExceptionType.NOTFOUND_EX,
+                "Purchase " + purchaseId + " not found in budget " + budgetId);
     }
 
     /**
