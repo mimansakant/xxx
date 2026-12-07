@@ -88,7 +88,7 @@ public class BudgetController {
                     );
         } catch (IOException e) {
             throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
-                    "Budget datastore is unavailable");
+                    "Budget data is unavailable");
         }
         return ResponseEntity.status(HttpStatus.CREATED)
         .body(CategoryResponse.from(result.category(), result.budgetName()));
@@ -184,6 +184,8 @@ public class BudgetController {
         } catch (IOException e) {
             throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
                     "Budget data store is unavailable");
+        } catch (BadRequestException | BudgetServiceException e) {
+            throw e;
         }
 
         final Category category = result.category();

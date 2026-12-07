@@ -135,7 +135,7 @@ class BudgetServiceTest {
         lenient().when(dataStore.<Budget>readList(
                 eq(BudgetService.BUDGETS_FILE), any()))
                 .thenReturn(List.of(
-                        new Budget(BUDGET_ID, BUDGET_NAME, CLIENT_NAME)));
+                        new Budget(BUDGET_ID, BUDGET_NAME, CLIENT_ID)));
     }
 
     private void givenData(
@@ -244,7 +244,7 @@ class BudgetServiceTest {
     }
 
     @Test
-    void ownerMatchIgnoresCase() throws IOException {
+    void ownerMatchOnId() throws IOException {
         givenClients();
         when(dataStore.<Budget>readList(
                 eq(BudgetService.BUDGETS_FILE), any()))
@@ -257,9 +257,9 @@ class BudgetServiceTest {
                 eq(BudgetService.PURCHASES_FILE), any()))
                 .thenReturn(List.of());
 
-        assertEquals(200,
+        assertEquals(404,
                 service.getBudgetReport(BUDGET_ID, API_KEY).status(),
-                "client ID match should ignore case");
+                "client ID match should not ignore case");
     }
 
     @Test
