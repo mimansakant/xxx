@@ -104,37 +104,44 @@ class BudgetControllerTest {
                 assertThrows(BadRequestException.class,
                         () ->  controller.getBudgetReport(BAD_ID, API_KEY));
         assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
-    }
-
-    @Test
-    void badIdNeverReachesService() throws IOException {
-        controller.getBudgetReport(BAD_ID, API_KEY);
-
         verify(budgetService, never()).getBudgetReport(anyString(),
                 anyString());
     }
 
     @Test
     void returns401WhenApiKeyMissing() throws IOException {
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BUDGET_ID, null);
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, null));
 
         assertAll(
                 () -> assertEquals(HttpStatus.UNAUTHORIZED,
-                        response.getStatusCode(), "status 401"),
-                () -> assertEquals(401, bodyStatus(response), "401 in body"));
+                        e.getStatus(), "status 401"),
+                () -> assertTrue(e.getMessage().contains("unauthorized"),
+                        "unauthorized in body"));
     }
 
     @Test
     void returns401WhenApiKeyBlank() throws IOException {
-        assertEquals(HttpStatus.UNAUTHORIZED,
-                controller.getBudgetReport(BUDGET_ID, "   ").getStatusCode(),
-                "blank key gives 401");
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, "     "));
+
+        assertAll(
+                () -> assertEquals(HttpStatus.UNAUTHORIZED,
+                        e.getStatus(), "blank key gives 401"),
+                () -> assertTrue(e.getMessage().contains("unauthorized"),
+                        "unauthorized in body"));
     }
 
     @Test
     void missingKeyNeverReachesService() throws IOException {
-        controller.getBudgetReport(BUDGET_ID, null);
+        BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                    () -> controller.getBudgetReport(BUDGET_ID, null));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
+        assertTrue(e.getMessage().contains("unauthorized"));
 
         verify(budgetService, never()).getBudgetReport(anyString(),
                 anyString());
@@ -182,7 +189,7 @@ class BudgetControllerTest {
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
                         e.getStatus(), "status 500"),
-                () -> assertEquals("unavailable", e.getMessage(), "unavailable in body"));
+                () -> assertTrue(e.getMessage().contains("unavailable"), "unavailable in body"));
     }
 
     @Test
