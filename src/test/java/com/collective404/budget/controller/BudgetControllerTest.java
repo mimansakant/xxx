@@ -22,7 +22,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import com.collective404.budget.store.BudgetDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -189,7 +188,8 @@ class BudgetControllerTest {
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
                         e.getStatus(), "status 500"),
-                () -> assertTrue(e.getMessage().contains("unavailable"), "unavailable in body"));
+                () -> assertTrue(e.getMessage().contains("unavailable"),
+                        "unavailable in body"));
     }
 
     @Test
