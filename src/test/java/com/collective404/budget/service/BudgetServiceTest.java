@@ -250,12 +250,6 @@ class BudgetServiceTest {
                 eq(BudgetService.BUDGETS_FILE), any()))
                 .thenReturn(List.of(new Budget(BUDGET_ID, BUDGET_NAME,
                         CLIENT_NAME.toUpperCase(Locale.ROOT))));
-        when(dataStore.<Category>readList(
-                eq(BudgetService.CATEGORIES_FILE), any()))
-                .thenReturn(List.of());
-        when(dataStore.<Purchase>readList(
-                eq(BudgetService.PURCHASES_FILE), any()))
-                .thenReturn(List.of());
 
         assertEquals(403,
                 service.getBudgetReport(BUDGET_ID, API_KEY).status(),
