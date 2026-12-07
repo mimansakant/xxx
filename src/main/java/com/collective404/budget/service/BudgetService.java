@@ -346,7 +346,7 @@ public class BudgetService {
             final String apiKey,
             final List<Client> clients
     ) {
-        final String budgetOwner = budget.getClientName();
+        final String budgetOwner = budget.getClientId();
         if (budgetOwner == null || clients == null) {
             return false;
         }
@@ -547,7 +547,7 @@ public class BudgetService {
         List<Purchase> allPurchases = dataStore.readList(
             PURCHASES_FILE, new TypeReference<>() { });
 
-        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2);
+        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
 
         for (Purchase purchase : allPurchases) {
             if (purchase.getCategoryId().equals(existingCategory.getId())) {

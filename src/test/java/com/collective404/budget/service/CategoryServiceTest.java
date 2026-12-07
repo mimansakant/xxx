@@ -125,7 +125,7 @@ class CategoryServiceTest {
         assertTrue(savedBudgets.stream().anyMatch(budget ->
                 budget.getId().equals(category.getBudgetId())
                         && "Home".equals(budget.getName())
-                                && CLIENT_ID.equals(budget.getClientName())));
+                                && CLIENT_ID.equals(budget.getClientId())));
         assertEquals("Home", result.budgetName());
         assertEquals(category.getId(), readCategories().get(0).getId());
     }

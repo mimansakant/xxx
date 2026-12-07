@@ -10,8 +10,8 @@ public final class Budget {
     /** The budget name. */
     private String name;
 
-    /** The owning client's ID, or a legacy client name. */
-    private String clientName;
+    /** The owning client's ID. */
+    private String clientId;
 
     /**
      * Empty constructor.
@@ -30,7 +30,7 @@ public final class Budget {
     public Budget(final String id, final String name, final String clientName) {
         this.id = id;
         this.name = name;
-        this.clientName = clientName;
+        this.clientId = clientName;
     }
 
     /**
@@ -56,8 +56,8 @@ public final class Budget {
      *
      * @return the client name
      */
-    public String getClientName() {
-        return this.clientName;
+    public String getClientId() {
+        return this.clientId;
     }
 
     /**
@@ -79,21 +79,12 @@ public final class Budget {
     }
 
     /**
-     * Sets the budget's client name.
+     * Sets the owning client's ID.
      *
-     * @param clientId the budget's stored client owner value
+     * @param clientId the budget's stored client owner ID
      */
     public void setClientId(final String clientId) {
-        this.clientName = clientId;
-    }
-
-    /**
-     * Sets the owning client's ID or legacy name.
-     *
-     * @param clientName the stored owner identifier
-     */
-    public void setClientName(final String clientName) {
-        this.clientName = clientName;
+        this.clientId = clientId;
     }
 
 }

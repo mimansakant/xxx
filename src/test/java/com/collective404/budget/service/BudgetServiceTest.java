@@ -560,7 +560,7 @@ class BudgetServiceTest {
                 API_KEY, null, BUDGET_NAME, FOOD, money(HUNDRED));
 
         verify(dataStore).writeList(eq(BudgetService.BUDGETS_FILE), any());
-        assertEquals(CLIENT_ID, savedBudgets.get().get(0).getClientName(),
+        assertEquals(CLIENT_ID, savedBudgets.get().get(0).getClientId(),
                 "new budgets store the owning client's ID");
     }
 }

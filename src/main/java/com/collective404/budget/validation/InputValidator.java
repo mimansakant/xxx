@@ -60,10 +60,8 @@ public final class InputValidator {
         } catch (NumberFormatException e) {
             return false;
         }
-        if (limitNum.scale() > 2 || limitNum.compareTo(BigDecimal.ZERO) <= 0) {
-            return false;
-        }
-        return true;
+        return limitNum.scale() <= 2
+                && limitNum.compareTo(BigDecimal.ZERO) > 0;
     }
 
     /**
@@ -74,11 +72,8 @@ public final class InputValidator {
      * @return true if the amount is valid
      */
     public static boolean isValidAmount(final BigDecimal amount) {
-        if (amount == null
-                || amount.compareTo(BigDecimal.ZERO) <= 0
-                || amount.scale() > 2) {
-            return false;
-        }
-        return true;
+        return amount != null
+                && amount.compareTo(BigDecimal.ZERO) > 0
+                && amount.scale() <= 2;
     }
 }

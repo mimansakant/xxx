@@ -127,7 +127,7 @@ public final class PurchaseService {
             final Budget budget,
             final Client client
     ) {
-        final String budgetOwner = budget.getClientName();
+        final String budgetOwner = budget.getClientId();
         return budgetOwner != null
                 && (budgetOwner.equalsIgnoreCase(client.getName())
                     || budgetOwner.equalsIgnoreCase(client.getId()));
