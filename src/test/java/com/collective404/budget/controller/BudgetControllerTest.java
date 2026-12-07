@@ -189,8 +189,8 @@ class BudgetControllerTest {
                 API_KEY, BUDGET_ID, "Budget1", "Food",
                 new BigDecimal("100.00")))
                 .thenThrow(new BudgetServiceException(
-                        "budgetId does not belong to this client",
-                        ExceptionType.FORBIDDEN_EX));
+                        ExceptionType.FORBIDDEN_EX,
+                        "budgetId does not belong to this client"));
 
         final BudgetServiceException exception = assertThrows(
                 BudgetServiceException.class,

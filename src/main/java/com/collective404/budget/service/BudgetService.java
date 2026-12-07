@@ -171,7 +171,8 @@ public class BudgetService {
             }
             if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {
                 throw new BudgetServiceException(
-                        ExceptionType.FORBIDDEN_EX, "Budget ID does not belong to this client");
+                        ExceptionType.FORBIDDEN_EX,
+                        "Budget ID does not belong to this client");
             }
 
             /* check if category alr exists */
@@ -185,7 +186,8 @@ public class BudgetService {
             .orElse(null);
             if (existingCategory != null) {
                 throw new BudgetServiceException(
-                        ExceptionType.CONFLICT_EX, "Category with given name already exists");
+                        ExceptionType.CONFLICT_EX,
+                        "Category with given name already exists");
             }
 
             /* Budget exists, the client exists, and the category is new. */
@@ -350,15 +352,10 @@ public class BudgetService {
         if (budgetOwner == null || clients == null) {
             return false;
         }
+
         for (final Client client : clients) {
-            if (client.getName() != null
-                    && budgetOwner.equalsIgnoreCase(client.getName())) {
-                return apiKey.equals(client.getApiKey());
-            }
-        }
-        for (final Client client : clients) {
-            if (client.getId() != null
-                    && budgetOwner.equalsIgnoreCase(client.getId())) {
+            String clientId = client.getId();
+            if (budgetOwner.equals(clientId)) {
                 return apiKey.equals(client.getApiKey());
             }
         }
@@ -530,11 +527,11 @@ public class BudgetService {
 
         if (name != null) {
             Category duplicate = allCategories.stream()
-                .filter(c -> c.getBudgetId().equals(budgetId.trim())
-                    && !c.getId().equals(existingCategory.getId())
-                    && c.getName().equalsIgnoreCase(name.trim()))
-                .findFirst()
-                .orElse(null);
+                    .filter(c -> c.getBudgetId().equals(budgetId.trim())
+                            && !c.getId().equals(existingCategory.getId())
+                            && c.getName().equalsIgnoreCase(name.trim()))
+                    .findFirst()
+                    .orElse(null);
 
             if (duplicate != null) {
                 throw new BudgetServiceException(
@@ -547,7 +544,8 @@ public class BudgetService {
         List<Purchase> allPurchases = dataStore.readList(
             PURCHASES_FILE, new TypeReference<>() { });
 
-        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+        BigDecimal amountSpent = BigDecimal.ZERO
+                .setScale(2, RoundingMode.UNNECESSARY);
 
         for (Purchase purchase : allPurchases) {
             if (purchase.getCategoryId().equals(existingCategory.getId())) {

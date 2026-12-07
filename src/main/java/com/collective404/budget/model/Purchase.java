@@ -23,6 +23,7 @@ public final class Purchase {
      * Default constructor for JSON data loading.
      */
     public Purchase() {
+        // This constructor is intentionally left empty.
     }
 
     /**

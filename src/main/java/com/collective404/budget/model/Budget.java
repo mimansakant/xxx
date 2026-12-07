@@ -25,12 +25,12 @@ public final class Budget {
      *
      * @param id The budget ID
      * @param name the budget name
-     * @param clientName the name of the owning client
+     * @param clientId the ID of the owning client
      */
-    public Budget(final String id, final String name, final String clientName) {
+    public Budget(final String id, final String name, final String clientId) {
         this.id = id;
         this.name = name;
-        this.clientId = clientName;
+        this.clientId = clientId;
     }
 
     /**
@@ -52,9 +52,9 @@ public final class Budget {
     }
 
     /**
-     * Gets the budget's client Name.
+     * Gets the budget's owner client's ID.
      *
-     * @return the client name
+     * @return the owning client's ID
      */
     public String getClientId() {
         return this.clientId;

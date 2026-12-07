@@ -56,7 +56,7 @@ class CategoryUpdateServiceTest {
 
         Files.writeString(tempDir.resolve("budgets.json"), """
             [{"id": "budget-1", "name": "Budget One",
-              "clientName": "Client One"}]
+              "clientId": "client-1"}]
             """);
 
         Files.writeString(tempDir.resolve(CATEGORIES_FILE),

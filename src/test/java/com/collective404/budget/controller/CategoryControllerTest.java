@@ -153,7 +153,7 @@ class CategoryControllerTest {
                                 """))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(
-                        containsString("budgetId not found")));
+                        containsString("Not found: Budget ID not found")));
     }
 
     @Test
@@ -177,7 +177,7 @@ class CategoryControllerTest {
                                 """))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(containsString(
-                        "budgetId does not belong to this client")));
+                        "Budget ID does not belong to this client")));
     }
 
     @Test
@@ -201,7 +201,7 @@ class CategoryControllerTest {
                         .content(request))
                 .andExpect(status().isConflict())
                 .andExpect(content().string(containsString(
-                        "category with given name already exists")));
+                        "Conflict: Category with given name already exists")));
     }
 
     @Test

@@ -86,8 +86,7 @@ public class BudgetController {
                             categoryRequest.getName(),
                             categoryRequest.getLimit()
                     );
-        }
-        catch(IOException e) {
+        } catch (IOException e) {
             throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
                     "Budget datastore is unavailable");
         }
@@ -97,18 +96,20 @@ public class BudgetController {
 
     /**
      * Returns the spending report for one budget. The caller identifies itself
-     * with its API key in the X-API-Key header and can only see its own budgets.
+     * with its API key in the X-API-Key header and can only see its own
+     * budgets.
      *
      * <p>200 with the report, 400 if the ID isn't a UUID, 401 if the API key is
-     * missing or unknown, 403 if the budget belongs to another client, 404 if no
-     * budget has that ID, and 500 if the data files can't be read.
+     * missing or unknown, 403 if the budget belongs to another client, 404 if
+     * no budget has that ID, and 500 if the data files can't be read.
      *
      * @param budgetId the budget ID
      * @param apiKey the caller's API key
      * @return the report or an error body
      * @throws BudgetServiceException if the data files can't be accessed
      *          or the API key is not valid
-     * @throws BadRequestException if the request is missing necessary information
+     * @throws BadRequestException if the request is missing necessary
+     *          information
      */
     @GetMapping("/budget/{budgetId}")
     public ResponseEntity<?> getBudgetReport(
@@ -180,8 +181,7 @@ public class BudgetController {
                             request.getCategoryId(),
                             request.getName(),
                             request.getLimit());
-        }
-        catch(IOException e) {
+        } catch (IOException e) {
             throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
                     "Budget data store is unavailable");
         }

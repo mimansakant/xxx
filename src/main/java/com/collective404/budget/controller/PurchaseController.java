@@ -8,7 +8,6 @@ import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
 import com.collective404.budget.validation.InputValidator;
 import com.collective404.budget.exception.BudgetServiceException;
-import com.collective404.budget.exception.BadRequestException;
 import java.io.IOException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /** REST endpoint for recording purchases. */
 @RestController
@@ -51,12 +49,12 @@ public final class PurchaseController {
     @PostMapping
     public ResponseEntity<Purchase> addPurchase(
             @RequestBody final PurchaseRequest request,
-            @RequestHeader(value = BudgetController.API_KEY_HEADER, required = false)
+            @RequestHeader(value = BudgetController.API_KEY_HEADER,
+                    required = false)
             final String apiKey
     ) throws BudgetServiceException, BadRequestException {
 
         if (!InputValidator.isValidPurchaseRequest(request)) {
-            throw new BadRequestException("Invalid purchase request");
             throw new BadRequestException("Invalid purchase request");
         }
         if (apiKey == null || apiKey.isBlank()) {
@@ -70,9 +68,9 @@ public final class PurchaseController {
             result = purchaseService.createPurchase(
                             request, apiKey.trim(), request.getCategory());
             purchase = result.purchase();
-        }
-        catch(IOException e) {
-            throw new BudgetServiceException(ExceptionType.DATASTORE_EX, "Purchase data is unavailable");
+        } catch (IOException e) {
+            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
+                    "Purchase data is unavailable");
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(purchase);
@@ -91,7 +89,8 @@ public final class PurchaseController {
      * @param budgetId the budget the purchase belongs to
      * @return the recalculated totals or an error body
      * @throws BudgetServiceException when the datastore can't be accessed
-     * @throws BadRequestException if any portion of the request is invalid or missing
+     * @throws BadRequestException if any portion of the request is
+     *          invalid or missing
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletePurchase(
@@ -114,12 +113,12 @@ public final class PurchaseController {
         }
 
         final PurchaseDeleteResponse result;
-        try{
+        try {
             result = purchaseService.deletePurchase(
                     apiKey.trim(), budgetId, id);
-        }
-        catch(IOException e) {
-            throw new BudgetServiceException(ExceptionType.DATASTORE_EX, "Purchase data is unavailable");
+        } catch (IOException e) {
+            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,
+                    "Purchase data is unavailable");
         }
         return ResponseEntity.ok(result);
     }

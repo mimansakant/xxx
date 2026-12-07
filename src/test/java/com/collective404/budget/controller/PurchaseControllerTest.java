@@ -142,9 +142,10 @@ class PurchaseControllerTest {
     void deleteMissingPurchasePropagatesNotFoundException() throws Exception {
         when(purchaseService.deletePurchase(any(), any(), any()))
                 .thenThrow(new BudgetServiceException(
+                        ExceptionType.NOTFOUND_EX,
                         "Purchase " + PURCHASE_ID + " not found in budget "
-                                + BUDGET_ID,
-                        ExceptionType.NOTFOUND_EX));
+                                + BUDGET_ID
+                        ));
 
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
                 .header(API_KEY_HEADER, API_KEY)
@@ -158,8 +159,9 @@ class PurchaseControllerTest {
     void deletingFromAnotherClientsBudgetReturnsForbidden() throws Exception {
         when(purchaseService.deletePurchase(any(), any(), any()))
                 .thenThrow(new BudgetServiceException(
-                        "Client cannot access this budget",
-                        ExceptionType.FORBIDDEN_EX));
+                        ExceptionType.FORBIDDEN_EX,
+                        "Client cannot access this budget"
+                ));
 
         final MvcResult result = mockMvc.perform(delete(DELETE_PATH)
                 .header(API_KEY_HEADER, API_KEY)
