@@ -257,7 +257,7 @@ class BudgetServiceTest {
                 eq(BudgetService.PURCHASES_FILE), any()))
                 .thenReturn(List.of());
 
-        assertEquals(404,
+        assertEquals(403,
                 service.getBudgetReport(BUDGET_ID, API_KEY).status(),
                 "client ID match should not ignore case");
     }
@@ -501,7 +501,7 @@ class BudgetServiceTest {
         assertEquals(403, exception.getStatus().value(),
                 "status is 403");
         assertTrue(exception.getMessage().contains(
-                "budgetId does not belong to this client"),
+                "does not belong to this client"),
                 "reason explains why");
     }
 
@@ -519,7 +519,7 @@ class BudgetServiceTest {
 
     @Test
     void createsCategoryWhenBudgetBelongsToClient() throws IOException {
-        givenCategoryData(CLIENT_NAME, new ArrayList<>());
+        givenCategoryData(CLIENT_ID, new ArrayList<>());
 
         final BudgetService.CategoryCreationResult result =
                 service.createCategory(

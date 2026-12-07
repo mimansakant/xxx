@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.collective404.budget.dto.BudgetReportResponse;
 import com.collective404.budget.dto.CategoryRequest;
+import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.service.BudgetReportResult;
@@ -21,6 +22,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import com.collective404.budget.store.BudgetDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -98,11 +100,10 @@ class BudgetControllerTest {
 
     @Test
     void returns400ForNonUuidId() throws IOException {
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BAD_ID, API_KEY);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(),
-                "status 400");
+        final BadRequestException e =
+                assertThrows(BadRequestException.class,
+                        () ->  controller.getBudgetReport(BAD_ID, API_KEY));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     }
 
     @Test
@@ -174,13 +175,14 @@ class BudgetControllerTest {
         when(budgetService.getBudgetReport(BUDGET_ID, API_KEY))
                 .thenThrow(new IOException("disk gone"));
 
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BUDGET_ID, API_KEY);
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, API_KEY));
 
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
-                        response.getStatusCode(), "status 500"),
-                () -> assertEquals(500, bodyStatus(response), "500 in body"));
+                        e.getStatus(), "status 500"),
+                () -> assertEquals("unavailable", e.getMessage(), "unavailable in body"));
     }
 
     @Test

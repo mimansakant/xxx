@@ -142,5 +142,14 @@ okay, now i see new bank account creation and such. was also able to update limi
 (19k tokens)
 ```
 
+- Fixing errors in tests caused by implementation changes using the following prompts.
+
+```
+Why is report() returning null?
+(141k tokens)
+```
+
+
 ### Tool List
 - VSCode Copilot
+- GitHub Copilot
