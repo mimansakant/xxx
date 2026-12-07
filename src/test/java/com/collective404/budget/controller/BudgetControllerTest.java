@@ -117,7 +117,7 @@ class BudgetControllerTest {
         assertAll(
                 () -> assertEquals(HttpStatus.UNAUTHORIZED,
                         e.getStatus(), "status 401"),
-                () -> assertTrue(e.getMessage().contains("unauthorized"),
+                () -> assertTrue(e.getMessage().contains("Unauthorized"),
                         "unauthorized in body"));
     }
 
@@ -130,7 +130,7 @@ class BudgetControllerTest {
         assertAll(
                 () -> assertEquals(HttpStatus.UNAUTHORIZED,
                         e.getStatus(), "blank key gives 401"),
-                () -> assertTrue(e.getMessage().contains("unauthorized"),
+                () -> assertTrue(e.getMessage().contains("Unauthorized"),
                         "unauthorized in body"));
     }
 
@@ -141,7 +141,7 @@ class BudgetControllerTest {
                     () -> controller.getBudgetReport(BUDGET_ID, null));
 
         assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
-        assertTrue(e.getMessage().contains("unauthorized"));
+        assertTrue(e.getMessage().contains("Unauthorized"));
 
         verify(budgetService, never()).getBudgetReport(anyString(),
                 anyString());
