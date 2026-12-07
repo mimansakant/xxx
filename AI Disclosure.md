@@ -160,3 +160,10 @@ Explain why this job failed.
 ### Tool List
 - VSCode Copilot
 - GitHub Copilot
+
+
+- Creating browser end-to-end tests using ChatGPT:
+  - Generated eight Playwright for Java workflow tests in `ClientBrowserWorkflowIT.java` based on the planned test cases in PR #30.
+  - Assisted with environment configuration, test implementation, debugging, and updating `TESTING.md`.
+  - All eight workflow tests and the existing smoke test were executed locally using Maven. All nine tests passed with no failures or errors.
+  - Category-based filtering remains uncovered because the current browser client does not provide a category filter.

@@ -338,3 +338,37 @@ Priority gaps include:
    applicable.
 6. Companion-client test coverage for the complete sign-up/login, account,
    purchase, budget, and date-filter workflows.
+
+
+
+## Browser End-to-End Workflow Tests
+
+### `ClientBrowserWorkflowIT`
+
+`client/src/test/java/com/collective404/bankclient/e2e/ClientBrowserWorkflowIT.java`
+
+These tests use Playwright for Java to verify browser-based client workflows and interactions with the Budget Service.
+
+| Test method | Input/partition | Expected outcome |
+|---|---|---|
+| `demoUserCanViewSeededBudgets` | Valid demo credentials | User signs in and seeded budgets are displayed |
+| `registersSignsOutAndSignsBackIn` | Valid new user credentials | Registration, logout, and subsequent login succeed |
+| `createsAccountAndDisplaysItInAccountList` | Valid account information | New account appears in the account list |
+| `createsAccountLinkedBudgetAndCategory` | Valid linked budget and category | Budget and category are created and displayed |
+| `addsPurchaseAndChecksSuggestedCategoryAndTotals` | Valid purchase amount and description | Suggested category and updated totals are displayed |
+| `createsPersonalBudgetAndUpdatesReport` | Valid personal budget and purchase | Report reflects the purchase and remaining balance |
+| `editsPersonalPurchaseAndChecksLinkedRestrictions` | Editable personal purchase and restricted linked purchase | Personal purchase is updated and linked purchase fields remain restricted |
+| `filtersAndDeletesPurchaseAndChecksTotals` | Date, account, and budget filters; valid purchase deletion | Filtered results, purchase deletion, and updated totals are verified |
+
+### Coverage Limitation
+
+Category-based purchase filtering is not covered because the current browser client does not expose a category filter. Date, account, and budget filtering are covered.
+
+### Execution Results
+
+- Date: December 6, 2026
+- Tests run: 9 (1 existing smoke test and 8 workflow tests)
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build status: SUCCESS
