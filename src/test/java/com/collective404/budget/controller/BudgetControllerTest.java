@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.collective404.budget.dto.BudgetReportResponse;
 import com.collective404.budget.dto.CategoryRequest;
+import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.exception.BudgetServiceException;
 import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.service.BudgetReportResult;
@@ -98,42 +99,48 @@ class BudgetControllerTest {
 
     @Test
     void returns400ForNonUuidId() throws IOException {
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BAD_ID, API_KEY);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(),
-                "status 400");
-    }
-
-    @Test
-    void badIdNeverReachesService() throws IOException {
-        controller.getBudgetReport(BAD_ID, API_KEY);
-
+        final BadRequestException e =
+                assertThrows(BadRequestException.class,
+                        () ->  controller.getBudgetReport(BAD_ID, API_KEY));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
         verify(budgetService, never()).getBudgetReport(anyString(),
                 anyString());
     }
 
     @Test
     void returns401WhenApiKeyMissing() throws IOException {
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BUDGET_ID, null);
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, null));
 
         assertAll(
                 () -> assertEquals(HttpStatus.UNAUTHORIZED,
-                        response.getStatusCode(), "status 401"),
-                () -> assertEquals(401, bodyStatus(response), "401 in body"));
+                        e.getStatus(), "status 401"),
+                () -> assertTrue(e.getMessage().contains("Unauthorized"),
+                        "unauthorized in body"));
     }
 
     @Test
     void returns401WhenApiKeyBlank() throws IOException {
-        assertEquals(HttpStatus.UNAUTHORIZED,
-                controller.getBudgetReport(BUDGET_ID, "   ").getStatusCode(),
-                "blank key gives 401");
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, "     "));
+
+        assertAll(
+                () -> assertEquals(HttpStatus.UNAUTHORIZED,
+                        e.getStatus(), "blank key gives 401"),
+                () -> assertTrue(e.getMessage().contains("Unauthorized"),
+                        "unauthorized in body"));
     }
 
     @Test
     void missingKeyNeverReachesService() throws IOException {
-        controller.getBudgetReport(BUDGET_ID, null);
+        BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                    () -> controller.getBudgetReport(BUDGET_ID, null));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
+        assertTrue(e.getMessage().contains("Unauthorized"));
 
         verify(budgetService, never()).getBudgetReport(anyString(),
                 anyString());
@@ -174,13 +181,15 @@ class BudgetControllerTest {
         when(budgetService.getBudgetReport(BUDGET_ID, API_KEY))
                 .thenThrow(new IOException("disk gone"));
 
-        final ResponseEntity<?> response =
-                controller.getBudgetReport(BUDGET_ID, API_KEY);
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.getBudgetReport(BUDGET_ID, API_KEY));
 
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
-                        response.getStatusCode(), "status 500"),
-                () -> assertEquals(500, bodyStatus(response), "500 in body"));
+                        e.getStatus(), "status 500"),
+                () -> assertTrue(e.getMessage().contains("unavailable"),
+                        "unavailable in body"));
     }
 
     @Test
@@ -189,8 +198,8 @@ class BudgetControllerTest {
                 API_KEY, BUDGET_ID, "Budget1", "Food",
                 new BigDecimal("100.00")))
                 .thenThrow(new BudgetServiceException(
-                        "budgetId does not belong to this client",
-                        ExceptionType.FORBIDDEN_EX));
+                        ExceptionType.FORBIDDEN_EX,
+                        "budgetId does not belong to this client"));
 
         final BudgetServiceException exception = assertThrows(
                 BudgetServiceException.class,

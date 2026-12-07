@@ -30,12 +30,12 @@ public final class BudgetServiceException extends RuntimeException {
     /**
      * Constructs a runtime exception of the given type with a detail message.
      *
-     * @param detail the detail message
      * @param type the type of exception
+     * @param detail the detail message
      */
     public BudgetServiceException(
-            final String detail,
-            final ExceptionType type
+            final ExceptionType type,
+            final String detail
     ) {
         super();
         this.type = type;

@@ -65,9 +65,9 @@ class CategoryServiceTest {
         Files.writeString(
                 tempDir.resolve("budgets.json"),
                 "[{\"id\":\"budget-1\",\"name\":\"Budget One\","
-                        + "\"clientName\":\"Client One\"},"
+                        + "\"clientId\":\"client-1\"},"
                         + "{\"id\":\"budget-2\",\"name\":\"Budget Two\","
-                        + "\"clientName\":\"Client One\"}]"
+                        + "\"clientId\":\"client-1\"}]"
         );
         Files.writeString(tempDir.resolve("categories.json"), "[]");
         service = new BudgetService(new BudgetDataStore(objectMapper, tempDir));
@@ -107,7 +107,7 @@ class CategoryServiceTest {
 
         assertEquals(409, duplicate.getStatus().value());
         assertTrue(duplicate.getMessage().contains(
-                "category with given name already exists"));
+                "Category with given name already exists"));
         assertNotNull(otherBudget.category());
         assertEquals(2, readCategories().size());
     }
@@ -125,7 +125,7 @@ class CategoryServiceTest {
         assertTrue(savedBudgets.stream().anyMatch(budget ->
                 budget.getId().equals(category.getBudgetId())
                         && "Home".equals(budget.getName())
-                                && CLIENT_ID.equals(budget.getClientName())));
+                                && CLIENT_ID.equals(budget.getClientId())));
         assertEquals("Home", result.budgetName());
         assertEquals(category.getId(), readCategories().get(0).getId());
     }
@@ -200,7 +200,7 @@ class CategoryServiceTest {
 
         assertEquals(403, exception.getStatus().value());
         assertTrue(exception.getMessage().contains(
-                "budgetId does not belong to this client"));
+                "Budget ID does not belong to this client"));
         assertTrue(readCategories().isEmpty());
     }
 

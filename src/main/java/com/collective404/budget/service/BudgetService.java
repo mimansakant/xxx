@@ -123,8 +123,7 @@ public class BudgetService {
         Client client = findClientByApiKey(allClients, apiKey);
         if (client == null) {
             throw new BudgetServiceException(
-                "Invalid API key",
-                ExceptionType.UNAUTHORIZED_EX);
+                    ExceptionType.UNAUTHORIZED_EX, "Invalid API key");
         }
         if (name == null || limit == null) {
             throw new BadRequestException(
@@ -168,13 +167,12 @@ public class BudgetService {
                 .orElse(null);
             if (budget == null) {
                 throw new BudgetServiceException(
-                    "budgetId not found",
-                    ExceptionType.NOTFOUND_EX);
+                        ExceptionType.NOTFOUND_EX, "Budget ID not found");
             }
             if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {
                 throw new BudgetServiceException(
-                    "budgetId does not belong to this client",
-                    ExceptionType.FORBIDDEN_EX);
+                        ExceptionType.FORBIDDEN_EX,
+                        "Budget ID does not belong to this client");
             }
 
             /* check if category alr exists */
@@ -188,8 +186,8 @@ public class BudgetService {
             .orElse(null);
             if (existingCategory != null) {
                 throw new BudgetServiceException(
-                    "category with given name already exists",
-                    ExceptionType.CONFLICT_EX);
+                        ExceptionType.CONFLICT_EX,
+                        "Category with given name already exists");
             }
 
             /* Budget exists, the client exists, and the category is new. */
@@ -350,19 +348,14 @@ public class BudgetService {
             final String apiKey,
             final List<Client> clients
     ) {
-        final String budgetOwner = budget.getClientName();
+        final String budgetOwner = budget.getClientId();
         if (budgetOwner == null || clients == null) {
             return false;
         }
+
         for (final Client client : clients) {
-            if (client.getName() != null
-                    && budgetOwner.equalsIgnoreCase(client.getName())) {
-                return apiKey.equals(client.getApiKey());
-            }
-        }
-        for (final Client client : clients) {
-            if (client.getId() != null
-                    && budgetOwner.equalsIgnoreCase(client.getId())) {
+            String clientId = client.getId();
+            if (budgetOwner.equals(clientId)) {
                 return apiKey.equals(client.getApiKey());
             }
         }
@@ -480,8 +473,7 @@ public class BudgetService {
                 CLIENTS_FILE, new TypeReference<>() { });
         if (findClientByApiKey(allClients, apiKey) == null) {
             throw new BudgetServiceException(
-                "Invalid API key",
-                ExceptionType.UNAUTHORIZED_EX);
+                    ExceptionType.UNAUTHORIZED_EX, "Invalid API key");
         }
 
         if (budgetId == null || budgetId.isBlank()
@@ -514,13 +506,12 @@ public class BudgetService {
 
         if (budget == null) {
             throw new BudgetServiceException(
-                "budgetId not found",
-                ExceptionType.NOTFOUND_EX);
+                    ExceptionType.NOTFOUND_EX, "budgetId not found");
         }
         if (!budgetBelongsToApiKey(budget, apiKey, allClients)) {
             throw new BudgetServiceException(
-                "budgetId does not belong to this client",
-                ExceptionType.FORBIDDEN_EX);
+                    ExceptionType.FORBIDDEN_EX,
+                    "budgetId does not belong to this client");
         }
 
         Category existingCategory = allCategories.stream()
@@ -531,22 +522,21 @@ public class BudgetService {
 
         if (existingCategory == null) {
             throw new BudgetServiceException(
-                "categoryId not found",
-                ExceptionType.NOTFOUND_EX);
+                    ExceptionType.NOTFOUND_EX, "categoryId not found");
         }
 
         if (name != null) {
             Category duplicate = allCategories.stream()
-                .filter(c -> c.getBudgetId().equals(budgetId.trim())
-                    && !c.getId().equals(existingCategory.getId())
-                    && c.getName().equalsIgnoreCase(name.trim()))
-                .findFirst()
-                .orElse(null);
+                    .filter(c -> c.getBudgetId().equals(budgetId.trim())
+                            && !c.getId().equals(existingCategory.getId())
+                            && c.getName().equalsIgnoreCase(name.trim()))
+                    .findFirst()
+                    .orElse(null);
 
             if (duplicate != null) {
                 throw new BudgetServiceException(
-                    "category with given name already exists",
-                    ExceptionType.CONFLICT_EX);
+                        ExceptionType.CONFLICT_EX,
+                        "category with given name already exists");
             }
         }
 
@@ -554,7 +544,8 @@ public class BudgetService {
         List<Purchase> allPurchases = dataStore.readList(
             PURCHASES_FILE, new TypeReference<>() { });
 
-        BigDecimal amountSpent = BigDecimal.ZERO.setScale(2);
+        BigDecimal amountSpent = BigDecimal.ZERO
+                .setScale(2, RoundingMode.UNNECESSARY);
 
         for (Purchase purchase : allPurchases) {
             if (purchase.getCategoryId().equals(existingCategory.getId())) {

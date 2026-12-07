@@ -142,8 +142,24 @@ okay, now i see new bank account creation and such. was also able to update limi
 (19k tokens)
 ```
 
+- Fixing errors in tests caused by implementation changes using the following prompts.
+
+```
+Explain why this job failed. Why is report() returning null?
+(141k tokens)
+```
+```
+Explain why this job failed. How to handle thrown errors?
+(69k tokens)
+```
+```
+Explain why this job failed.
+(5k tokens)
+```
+
 ### Tool List
 - VSCode Copilot
+- GitHub Copilot
 
 
 - Creating browser end-to-end tests using ChatGPT:

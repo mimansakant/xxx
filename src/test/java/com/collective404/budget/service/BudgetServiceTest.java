@@ -135,7 +135,7 @@ class BudgetServiceTest {
         lenient().when(dataStore.<Budget>readList(
                 eq(BudgetService.BUDGETS_FILE), any()))
                 .thenReturn(List.of(
-                        new Budget(BUDGET_ID, BUDGET_NAME, CLIENT_NAME)));
+                        new Budget(BUDGET_ID, BUDGET_NAME, CLIENT_ID)));
     }
 
     private void givenData(
@@ -244,22 +244,16 @@ class BudgetServiceTest {
     }
 
     @Test
-    void ownerMatchIgnoresCase() throws IOException {
+    void ownerMatchOnId() throws IOException {
         givenClients();
         when(dataStore.<Budget>readList(
                 eq(BudgetService.BUDGETS_FILE), any()))
                 .thenReturn(List.of(new Budget(BUDGET_ID, BUDGET_NAME,
                         CLIENT_NAME.toUpperCase(Locale.ROOT))));
-        when(dataStore.<Category>readList(
-                eq(BudgetService.CATEGORIES_FILE), any()))
-                .thenReturn(List.of());
-        when(dataStore.<Purchase>readList(
-                eq(BudgetService.PURCHASES_FILE), any()))
-                .thenReturn(List.of());
 
-        assertEquals(200,
+        assertEquals(403,
                 service.getBudgetReport(BUDGET_ID, API_KEY).status(),
-                "client ID match should ignore case");
+                "client ID match should not ignore case");
     }
 
     @Test
@@ -501,7 +495,7 @@ class BudgetServiceTest {
         assertEquals(403, exception.getStatus().value(),
                 "status is 403");
         assertTrue(exception.getMessage().contains(
-                "budgetId does not belong to this client"),
+                "does not belong to this client"),
                 "reason explains why");
     }
 
@@ -519,7 +513,7 @@ class BudgetServiceTest {
 
     @Test
     void createsCategoryWhenBudgetBelongsToClient() throws IOException {
-        givenCategoryData(CLIENT_NAME, new ArrayList<>());
+        givenCategoryData(CLIENT_ID, new ArrayList<>());
 
         final BudgetService.CategoryCreationResult result =
                 service.createCategory(
@@ -560,7 +554,7 @@ class BudgetServiceTest {
                 API_KEY, null, BUDGET_NAME, FOOD, money(HUNDRED));
 
         verify(dataStore).writeList(eq(BudgetService.BUDGETS_FILE), any());
-        assertEquals(CLIENT_ID, savedBudgets.get().get(0).getClientName(),
+        assertEquals(CLIENT_ID, savedBudgets.get().get(0).getClientId(),
                 "new budgets store the owning client's ID");
     }
 }

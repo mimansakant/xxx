@@ -53,7 +53,7 @@ class CategoryUpdateControllerTest {
         Files.writeString(tempDir.resolve("budgets.json"), """
             [
                 {"id": "budget-1", "name": "Budget One",
-                "clientName": "Client One"}
+                "clientId": "client-1"}
             ]
             """);
 
@@ -214,7 +214,7 @@ class CategoryUpdateControllerTest {
                     """))
             .andExpect(status().isInternalServerError())
             .andExpect(content().string(containsString(
-                        "An unexpected error occurred")));
+                        "Budget data store is unavailable")));
     }
 
     @Test
