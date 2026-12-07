@@ -157,6 +157,12 @@ Explain why this job failed.
 (5k tokens)
 ```
 
+- Fixing purchase creation persistence error (3k tokens)
+
+```
+change createPurchase() to call savePurchase() so that purchase creation DOES persist
+```
+
 ### Tool List
 - VSCode Copilot
 - GitHub Copilot

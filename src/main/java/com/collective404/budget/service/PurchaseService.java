@@ -117,12 +117,14 @@ public final class PurchaseService {
                     ExceptionType.NOTFOUND_EX,
                     "Category not found");
         }
-        return new PurchaseCreationResult(new Purchase(
+        final Purchase purchase = new Purchase(
                 matchingCategory.getId(),
                 UUID.randomUUID().toString(),
                 request.getName().trim(),
                 request.getAmount(),
-                LocalDate.now().toString()));
+                LocalDate.now().toString());
+        savePurchase(purchase);
+        return new PurchaseCreationResult(purchase);
     }
 
     private boolean budgetBelongsToClient(

@@ -3,9 +3,11 @@
 import com.collective404.budget.dto.PurchaseRequest;
 import com.collective404.budget.exception.BadRequestException;
 import com.collective404.budget.dto.PurchaseDeleteResponse;
+import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
 import com.collective404.budget.validation.InputValidator;
+import com.collective404.budget.exception.BudgetServiceException;
 import java.io.IOException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,9 +33,9 @@ public final class PurchaseController {
      *
      * @param purchaseService service used for purchases
      */
-<span class="fc" id="L34">    public PurchaseController(final PurchaseService purchaseService) {</span>
-<span class="fc" id="L35">        this.purchaseService = purchaseService;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L36">    public PurchaseController(final PurchaseService purchaseService) {</span>
+<span class="fc" id="L37">        this.purchaseService = purchaseService;</span>
+<span class="fc" id="L38">    }</span>
 
     /**
      * Records a purchase after validating its input.
@@ -41,33 +43,41 @@ public final class PurchaseController {
      * @param request purchase information
      * @param apiKey the caller's API key
      * @return the newly created purchase
-     * @throws IOException when the datastore cannot be accessed
+     * @throws BudgetServiceException when the datastore cannot be accessed
+     * @throws BadRequestException if the purchase request is invalid
      */
     @PostMapping
     public ResponseEntity&lt;Purchase&gt; addPurchase(
             @RequestBody final PurchaseRequest request,
-            @RequestHeader(
-                    value = BudgetController.API_KEY_HEADER,
-                    required = false) final String apiKey)
-            throws IOException {
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (!InputValidator.isValidPurchaseRequest(request)) {</span>
-<span class="nc" id="L54">            throw new BadRequestException(&quot;Invalid purchase request&quot;);</span>
+            @RequestHeader(value = BudgetController.API_KEY_HEADER,
+                    required = false)
+            final String apiKey
+    ) throws BudgetServiceException, BadRequestException {
+
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (!InputValidator.isValidPurchaseRequest(request)) {</span>
+<span class="nc" id="L58">            throw new BadRequestException(&quot;Invalid purchase request&quot;);</span>
         }
-<span class="pc bpc" id="L56" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
-<span class="fc" id="L57">            throw new BadRequestException(</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L61">            throw new BadRequestException(</span>
                     &quot;Missing &quot; + BudgetController.API_KEY_HEADER + &quot; header&quot;);
         }
 
-<span class="fc" id="L61">        final PurchaseService.PurchaseCreationResult result =</span>
-<span class="fc" id="L62">                purchaseService.createPurchase(</span>
-<span class="fc" id="L63">                        request, apiKey.trim(), request.getCategory());</span>
-<span class="fc" id="L64">        final Purchase purchase = result.purchase();</span>
-<span class="fc" id="L65">        purchaseService.savePurchase(purchase);</span>
-<span class="fc" id="L66">        return ResponseEntity.status(HttpStatus.CREATED).body(purchase);</span>
+        final PurchaseService.PurchaseCreationResult result;
+        final Purchase purchase;
+        try {
+<span class="fc" id="L68">            result = purchaseService.createPurchase(</span>
+<span class="fc" id="L69">                            request, apiKey.trim(), request.getCategory());</span>
+<span class="fc" id="L70">            purchase = result.purchase();</span>
+<span class="nc" id="L71">        } catch (IOException e) {</span>
+<span class="nc" id="L72">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+                    &quot;Purchase data is unavailable&quot;);
+<span class="fc" id="L74">        }</span>
+
+<span class="fc" id="L76">        return ResponseEntity.status(HttpStatus.CREATED).body(purchase);</span>
     }
 
     /**
-     * Deletes a purchase from a budget owned by the API key's client.
+     * Deletes a purchase that belongs to the given client and budget.
      *
      * &lt;p&gt;Returns 200 with the recalculated category totals on success, 400 if
      * an ID or API key is missing or malformed, 403 if the client does not
@@ -78,7 +88,9 @@ public final class PurchaseController {
      * @param apiKey the caller's API key
      * @param budgetId the budget the purchase belongs to
      * @return the recalculated totals or an error body
-     * @throws IOException if a datastore operation fails
+     * @throws BudgetServiceException when the datastore can't be accessed
+     * @throws BadRequestException if any portion of the request is
+     *          invalid or missing
      */
     @DeleteMapping(&quot;/{id}&quot;)
     public ResponseEntity&lt;?&gt; deletePurchase(
@@ -87,24 +99,28 @@ public final class PurchaseController {
             final String budgetId,
             @RequestHeader(
                     value = BudgetController.API_KEY_HEADER,
-                    required = false) final String apiKey)
-            throws IOException {
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (!InputValidator.isValidUuid(budgetId)) {</span>
-<span class="nc" id="L93">            throw new BadRequestException(</span>
-                    &quot;budgetId must be a valid UUID&quot;);
+                    required = false) final String apiKey
+    ) throws BudgetServiceException, BadRequestException {
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (!InputValidator.isValidUuid(budgetId)) {</span>
+<span class="nc" id="L105">            throw new BadRequestException(&quot;BudgetId must be a valid UUID&quot;);</span>
         }
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(id)) {</span>
-<span class="fc" id="L97">            throw new BadRequestException(</span>
-                    &quot;purchase id must be a valid UUID&quot;);
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(id)) {</span>
+<span class="fc" id="L108">            throw new BadRequestException(&quot;Purchase id must be a valid UUID&quot;);</span>
         }
-<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
-<span class="fc" id="L101">            throw new BadRequestException(</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L111">            throw new BadRequestException(</span>
                     &quot;Missing &quot; + BudgetController.API_KEY_HEADER + &quot; header&quot;);
         }
-<span class="fc" id="L104">        final PurchaseDeleteResponse result =</span>
-<span class="fc" id="L105">                purchaseService.deletePurchase(</span>
-<span class="fc" id="L106">                        apiKey.trim(), budgetId, id);</span>
-<span class="fc" id="L107">        return ResponseEntity.ok(result);</span>
+
+        final PurchaseDeleteResponse result;
+        try {
+<span class="fc" id="L117">            result = purchaseService.deletePurchase(</span>
+<span class="fc" id="L118">                    apiKey.trim(), budgetId, id);</span>
+<span class="nc" id="L119">        } catch (IOException e) {</span>
+<span class="nc" id="L120">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+                    &quot;Purchase data is unavailable&quot;);
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">        return ResponseEntity.ok(result);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

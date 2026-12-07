@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BudgetController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Budget Service</a> &gt; <a href="index.source.html" class="el_package">com.collective404.budget.controller</a> &gt; <span class="el_source">BudgetController.java</span></div><h1>BudgetController.java</h1><pre class="source lang-java linenums">package com.collective404.budget.controller;
 
+import com.collective404.budget.exception.BudgetServiceException;
+import com.collective404.budget.exception.ExceptionType;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,9 +51,9 @@ public class BudgetController {
      */
     public BudgetController(
         final BudgetService budgetService
-<span class="fc" id="L52">    ) {</span>
-<span class="fc" id="L53">        this.budgetService = budgetService;</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L54">    ) {</span>
+<span class="fc" id="L55">        this.budgetService = budgetService;</span>
+<span class="fc" id="L56">    }</span>
 
     /**
      * Creates a category, optionally in an existing budget
@@ -61,120 +63,140 @@ public class BudgetController {
      * @param apiKey the caller's API key, resolved by the service against the
      *               budget owner's client record
      * @return the created category or an error response
-     * @throws IOException if the data files can't be accessed
+     * @throws BudgetServiceException if the data files can't be accessed
+     * @throws BadRequestException if the body is missing the request
      */
     @PostMapping(&quot;/budget/category&quot;)
     public ResponseEntity&lt;?&gt; createCategory(
         @RequestBody final CategoryRequest categoryRequest,
         @RequestHeader(value = API_KEY_HEADER, required = false)
         final String apiKey
-    ) throws IOException {
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (categoryRequest == null) {</span>
-<span class="nc" id="L73">            throw new BadRequestException(&quot;missing required value&quot;);</span>
+    ) throws BadRequestException, BudgetServiceException {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (categoryRequest == null) {</span>
+<span class="nc" id="L76">            throw new BadRequestException(&quot;Missing required value&quot;);</span>
         }
 
-<span class="fc" id="L76">        final BudgetService.CategoryCreationResult result =</span>
-<span class="fc" id="L77">        budgetService.createCategory(</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">            apiKey == null ? null : apiKey.trim(),</span>
-<span class="fc" id="L79">            categoryRequest.getBudgetId(),</span>
-<span class="fc" id="L80">            categoryRequest.getBudgetName(),</span>
-<span class="fc" id="L81">            categoryRequest.getName(),</span>
-<span class="fc" id="L82">            categoryRequest.getLimit()</span>
-        );
-<span class="fc" id="L84">        return ResponseEntity.status(HttpStatus.CREATED)</span>
-<span class="fc" id="L85">        .body(CategoryResponse.from(result.category(), result.budgetName()));</span>
+        final BudgetService.CategoryCreationResult result;
+        try {
+<span class="fc" id="L81">            result =</span>
+<span class="fc" id="L82">                    budgetService.createCategory(</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                            apiKey == null ? null : apiKey.trim(),</span>
+<span class="fc" id="L84">                            categoryRequest.getBudgetId(),</span>
+<span class="fc" id="L85">                            categoryRequest.getBudgetName(),</span>
+<span class="fc" id="L86">                            categoryRequest.getName(),</span>
+<span class="fc" id="L87">                            categoryRequest.getLimit()</span>
+                    );
+<span class="nc" id="L89">        } catch (IOException e) {</span>
+<span class="nc" id="L90">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+                    &quot;Budget data is unavailable&quot;);
+<span class="fc" id="L92">        }</span>
+<span class="fc" id="L93">        return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L94">        .body(CategoryResponse.from(result.category(), result.budgetName()));</span>
     }
 
-/**
- * Returns the spending report for one budget. The caller identifies itself
- * with its API key in the X-API-Key header and can only see its own budgets.
- *
- * &lt;p&gt;200 with the report, 400 if the ID isn't a UUID, 401 if the API key is
- * missing or unknown, 403 if the budget belongs to another client, 404 if no
- * budget has that ID, and 500 if the data files can't be read.
- *
- * @param budgetId the budget ID
- * @param apiKey the caller's API key
- * @return the report or an error body
- */
-@GetMapping(&quot;/budget/{budgetId}&quot;)
-public ResponseEntity&lt;?&gt; getBudgetReport(
-    @PathVariable(&quot;budgetId&quot;) final String budgetId,
-    @RequestHeader(value = API_KEY_HEADER, required = false)
-    final String apiKey
-) {
-<span class="fc bfc" id="L106" title="All 2 branches covered.">    if (!InputValidator.isValidUuid(budgetId)) {</span>
-<span class="fc" id="L107">        return error(HttpStatus.BAD_REQUEST,</span>
-            &quot;budgetId must be a valid UUID&quot;);
-    }
-<span class="fc bfc" id="L110" title="All 4 branches covered.">    if (apiKey == null || apiKey.isBlank()) {</span>
-<span class="fc" id="L111">        return error(HttpStatus.UNAUTHORIZED,</span>
-            &quot;Missing &quot; + API_KEY_HEADER + &quot; header&quot;);
-    }
-    try {
-<span class="fc" id="L115">        final BudgetReportResult result =</span>
-<span class="fc" id="L116">            budgetService.getBudgetReport(budgetId, apiKey.trim());</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (result.isOk()) {</span>
-<span class="fc" id="L118">            return ResponseEntity.ok(result.report());</span>
-        }
-<span class="fc" id="L120">        return error(HttpStatus.valueOf(result.status()), result.reason());</span>
-<span class="fc" id="L121">    } catch (IOException e) {</span>
-<span class="fc" id="L122">        return error(HttpStatus.INTERNAL_SERVER_ERROR,</span>
-            &quot;Budget data is unavailable&quot;);
-    }
-}
-
-/**
- * Builds an error response in the agreed shape:
- * status number plus a reason string.
- *
- * @param status the HTTP status
- * @param reason why the request failed
- * @return the error response
- */
-static ResponseEntity&lt;Map&lt;String, Object&gt;&gt; error(
-    final HttpStatus status, final String reason) {
-<span class="fc" id="L137">    return ResponseEntity.status(status)</span>
-<span class="fc" id="L138">    .body(Map.of(&quot;status&quot;, status.value(), &quot;reason&quot;, reason));</span>
-}
-
-/**
- * Updates an existing budget category.
- *
- * @param request the category update request
- * @param apiKey the caller's API key, resolved by the service against the
- *               budget owner's client record
- * @return the updated category or error response
- * @throws IOException if a datastore operation fails
- */
-@PatchMapping(&quot;/budget/category&quot;)
-public ResponseEntity&lt;?&gt; updateCategory(
-        @RequestBody final CategoryUpdateRequest request,
+    /**
+     * Returns the spending report for one budget. The caller identifies itself
+     * with its API key in the X-API-Key header and can only see its own
+     * budgets.
+     *
+     * &lt;p&gt;200 with the report, 400 if the ID isn't a UUID, 401 if the API key is
+     * missing or unknown, 403 if the budget belongs to another client, 404 if
+     * no budget has that ID, and 500 if the data files can't be read.
+     *
+     * @param budgetId the budget ID
+     * @param apiKey the caller's API key
+     * @return the report or an error body
+     * @throws BudgetServiceException if the data files can't be accessed
+     *          or the API key is not valid
+     * @throws BadRequestException if the request is missing necessary
+     *          information
+     */
+    @GetMapping(&quot;/budget/{budgetId}&quot;)
+    public ResponseEntity&lt;?&gt; getBudgetReport(
+        @PathVariable(&quot;budgetId&quot;) final String budgetId,
         @RequestHeader(value = API_KEY_HEADER, required = false)
-        final String apiKey)
-        throws IOException {
-
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">    if (request == null) {</span>
-<span class="nc" id="L158">        throw new BadRequestException(&quot;missing required value&quot;);</span>
+        final String apiKey
+    ) throws BudgetServiceException, BadRequestException {
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(budgetId)) {</span>
+<span class="fc" id="L121">            throw new BadRequestException(&quot;Budget ID must be a valid UUID&quot;);</span>
+        }
+<span class="fc bfc" id="L123" title="All 4 branches covered.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L124">            throw new BudgetServiceException(ExceptionType.UNAUTHORIZED_EX,</span>
+                    &quot;Missing &quot; + API_KEY_HEADER + &quot; header&quot;);
+        }
+        try {
+<span class="fc" id="L128">            final BudgetReportResult result =</span>
+<span class="fc" id="L129">                budgetService.getBudgetReport(budgetId, apiKey.trim());</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            if (result.isOk()) {</span>
+<span class="fc" id="L131">                return ResponseEntity.ok(result.report());</span>
+            }
+<span class="fc" id="L133">            return error(HttpStatus.valueOf(result.status()), result.reason());</span>
+<span class="fc" id="L134">        } catch (IOException e) {</span>
+<span class="fc" id="L135">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+                    &quot;Budget data is unavailable&quot;);
+        }
     }
 
-<span class="fc" id="L161">    final BudgetService.CategoryUpdateResult result =</span>
-<span class="fc" id="L162">        budgetService.updateCategory(</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">                apiKey == null ? null : apiKey.trim(),</span>
-<span class="fc" id="L164">                request.getBudgetId(),</span>
-<span class="fc" id="L165">                request.getCategoryId(),</span>
-<span class="fc" id="L166">                request.getName(),</span>
-<span class="fc" id="L167">                request.getLimit());</span>
+    /**
+     * Builds an error response in the agreed shape:
+     * status number plus a reason string.
+     *
+     * @param status the HTTP status
+     * @param reason why the request failed
+     * @return the error response
+     */
+    static ResponseEntity&lt;Map&lt;String, Object&gt;&gt; error(
+        final HttpStatus status, final String reason) {
+<span class="fc" id="L150">        return ResponseEntity.status(status)</span>
+<span class="fc" id="L151">        .body(Map.of(&quot;status&quot;, status.value(), &quot;reason&quot;, reason));</span>
+    }
 
-<span class="fc" id="L169">    final Category category = result.category();</span>
-<span class="fc" id="L170">    final Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L171">    response.put(&quot;id&quot;, category.getId());</span>
-<span class="fc" id="L172">    response.put(&quot;name&quot;, category.getName());</span>
-<span class="fc" id="L173">    response.put(&quot;limit&quot;, category.getLimit());</span>
-<span class="fc" id="L174">    response.put(&quot;amountSpent&quot;, result.amountSpent());</span>
-<span class="fc" id="L175">    response.put(&quot;remainingAmount&quot;, result.remainingAmount());</span>
+    /**
+     * Updates an existing budget category.
+     *
+     * @param request the category update request
+     * @param apiKey the caller's API key, resolved by the service against the
+     *               budget owner's client record
+     * @return the updated category or error response
+     * @throws BudgetServiceException if a datastore operation fails
+     * @throws BadRequestException if necessary values are missing
+     */
+    @PatchMapping(&quot;/budget/category&quot;)
+    public ResponseEntity&lt;?&gt; updateCategory(
+            @RequestBody final CategoryUpdateRequest request,
+            @RequestHeader(value = API_KEY_HEADER, required = false)
+            final String apiKey
+    )throws BadRequestException, BudgetServiceException {
 
-<span class="fc" id="L177">    return ResponseEntity.ok(response);</span>
-}
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        if (request == null) {</span>
+<span class="nc" id="L172">            throw new BadRequestException(&quot;Missing required value&quot;);</span>
+        }
+
+        final BudgetService.CategoryUpdateResult result;
+        try {
+<span class="fc" id="L177">            result =</span>
+<span class="fc" id="L178">                    budgetService.updateCategory(</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">                            apiKey == null ? null : apiKey.trim(),</span>
+<span class="fc" id="L180">                            request.getBudgetId(),</span>
+<span class="fc" id="L181">                            request.getCategoryId(),</span>
+<span class="fc" id="L182">                            request.getName(),</span>
+<span class="fc" id="L183">                            request.getLimit());</span>
+<span class="fc" id="L184">        } catch (IOException e) {</span>
+<span class="fc" id="L185">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+                    &quot;Budget data store is unavailable&quot;);
+<span class="fc" id="L187">        } catch (BadRequestException | BudgetServiceException e) {</span>
+<span class="fc" id="L188">            throw e;</span>
+<span class="fc" id="L189">        }</span>
+
+<span class="fc" id="L191">        final Category category = result.category();</span>
+<span class="fc" id="L192">        final Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L193">        response.put(&quot;id&quot;, category.getId());</span>
+<span class="fc" id="L194">        response.put(&quot;name&quot;, category.getName());</span>
+<span class="fc" id="L195">        response.put(&quot;limit&quot;, category.getLimit());</span>
+<span class="fc" id="L196">        response.put(&quot;amountSpent&quot;, result.amountSpent());</span>
+<span class="fc" id="L197">        response.put(&quot;remainingAmount&quot;, result.remainingAmount());</span>
+
+<span class="fc" id="L199">        return ResponseEntity.ok(response);</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
