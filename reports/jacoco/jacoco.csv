@@ -20,7 +20,7 @@ Budget Service,com.collective404.budget.dto,BudgetReportResponse.PurchaseSummary
 Budget Service,com.collective404.budget.dto,CategoryRequest,0,46,0,0,0,20,0,10,0,10
 Budget Service,com.collective404.budget.dto,PurchaseResponse,56,0,0,0,24,0,12,0,12,0
 Budget Service,com.collective404.budget.dto,PurchaseRequest,0,31,0,0,0,13,0,9,0,9
-Budget Service,com.collective404.budget.validation,InputValidator,0,75,5,21,0,20,5,12,0,4
+Budget Service,com.collective404.budget.validation,InputValidator,3,75,3,23,2,20,3,14,0,4
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1

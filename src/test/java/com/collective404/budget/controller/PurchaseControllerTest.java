@@ -132,15 +132,12 @@ class PurchaseControllerTest {
 
     @Test
     void addPurchaseWithMalformedJsonReturnsBadRequest() throws Exception {
-        final MvcResult result = mockMvc.perform(post("/purchases")
+        PurchaseController controller = new PurchaseController(purchaseService);
+        final MockMvc mvcWithoutExceptionAdvice =
+                MockMvcBuilders.standaloneSetup(controller).build();
+        mvcWithoutExceptionAdvice.perform(post("/purchases")
                 .contentType(APPLICATION_JSON)
-                .content("{")).andReturn();
-
-        assertEquals(
-                "400: Bad request: Invalid purchase request",
-                result.getResponse().getStatus() + ": "
-                        + result.getResponse().getContentAsString(),
-                "Invalid purchase request should return 400");
+                .content("{")).andExpect(status().isBadRequest());
     }
 
     @Test

@@ -331,8 +331,8 @@ client/service user workflows.
 
 ## Coverage
 
-The checked-in JaCoCo report currently shows approximately 81% branch
-coverage, above the rubric's 80% target.
+The checked-in JaCoCo report currently shows approximately 80% branch
+coverage, meeting the rubric's 80% target.
 
 ## Browser End-to-End Workflow Tests
 
