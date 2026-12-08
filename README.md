@@ -6,9 +6,8 @@ browser-based budgeting experience with user accounts, locally tracked bank
 accounts, and budget reports.
 
 > **Current status:** The Java Budget Service and companion bank-budgeting
-> client are implemented. The API descriptions later in this README are
-> historical project-spec notes; use the application source for current API
-> behavior and the instructions below to start the applications.
+> client are implemented. The API descriptions in this README reflect 
+> current functionality.
 
 ## Running the service and client locally
 
@@ -138,7 +137,7 @@ bank accounts or import bank transactions.
 | Static analysis | PMD |
 | Project management | Google Docs and GitHub Issues |
 
-Google Docs project management: https://docs.google.com/spreadsheets/d/1hSaijh_RSOq7p_jne9tATMdXcETBgXiuha1RgJtv8hE/edit?usp=sharing
+We did not use any third-party code in this project.
 
 The source tree uses the `com.collective404.budget` package. Application code,
 tests, quality-check configuration, and Postman assets are organized under
@@ -429,7 +428,11 @@ docker run -p 8080:8080 budget-service
 ├── AI Disclosure.md
 └── README.md
 ```
-
 ## Project management
+We transitioned from the original plan to use Trello for project management as team members were having
+difficulty accessing different platforms, and using platforms we are familiar with allowed everyone to
+see the upcoming tasks. We also found sheets to be particularly helpful as we could split up our tasks 
+by week and assign them to team members. We used GitHub Issues to link PRs to specific tasks.
 https://docs.google.com/document/d/1dPkSL4XaQVGZ5zcGpYZGQl_Knnaq3DSBpCox5-VsUOk/edit?usp=sharing
 https://docs.google.com/document/d/1uZDjhIlISiKRD8sdttvT3Qu4LVy5J90z3o2sYpQBNwg/edit?usp=sharing
+https://docs.google.com/spreadsheets/d/1hSaijh_RSOq7p_jne9tATMdXcETBgXiuha1RgJtv8hE/edit?usp=sharing
