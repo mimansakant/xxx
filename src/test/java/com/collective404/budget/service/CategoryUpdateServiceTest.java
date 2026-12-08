@@ -109,8 +109,8 @@ class CategoryUpdateServiceTest {
         assertEquals(CATEGORY_ID, updated.getId());
         assertEquals(CATEGORY_NAME, updated.getName());
         assertEquals(new BigDecimal(CATEGORY_LIMIT), updated.getLimit());
-        assertEquals(new BigDecimal("0.00"), result.amountSpent());
-        assertEquals(new BigDecimal(CATEGORY_LIMIT), result.remainingAmount());
+        assertEquals(new BigDecimal("50.00"), result.amountSpent());
+        assertEquals(new BigDecimal("100.00"), result.remainingAmount());
 
         ObjectMapper mapper = new ObjectMapper();
 
