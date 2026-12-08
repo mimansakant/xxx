@@ -1,8 +1,9 @@
 package com.collective404.budget.validation;
 
+import com.collective404.budget.dto.PurchaseRequest;
+
 import java.math.BigDecimal;
 import java.util.UUID;
-import com.collective404.budget.dto.PurchaseRequest;
 
 /**
  * Validator for API inputs.

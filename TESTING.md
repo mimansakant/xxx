@@ -18,15 +18,19 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 
 `src/test/java/com/collective404/budget/validation/InputValidatorUnitTests.java`
 
-| Test method | Input/partition | Boundary/example | Expected outcome |
-|---|---|---|---|
-| `rejectsZeroPurchaseAmount` | Purchase amount: invalid zero partition | `0.00` | Rejected |
-| `rejectsPurchaseAmountWithThreeDecimals` | Purchase amount: invalid precision partition | `1.001` | Rejected because it has more than two decimal places |
-| `rejectsMissingRequiredFields` | Required budget ID: invalid blank partition | `" "` | Rejected |
-| `acceptsValidPurchase` | Complete valid purchase | Budget ID `budget-1`, name `Lunch`, amount `12.50` | Accepted |
-
-Additional boundaries that should be added explicitly are negative purchase
-amounts and exactly two decimal places at values near `0.00`.
+| Test method                              | Input/partition                                                                                                  | Boundary/example                                                        | Expected outcome                                     |
+|------------------------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------------------------|
+| `uuidCheckRejectsBadInput`               | String (Client, Budget, Category, or Purchase ID): NULL, blank, or incorrectly formatted ID string               | `  `, `1-1-1-1-1`                                                       | Rejected                                             |
+| `uuidCheckRejectsBadInput`               | String (Client, Budget, Category, or Purchase ID): string in UUID format                                         | `11111111-1111-1111-1111-111111111111`                                  | Accepted                                             |
+| `isValidLimitCorrectness`                | String (Category limit): String representing a number with more than 2 decimal places or greater than equal to 0 | `10.250`, `-10`, `0`, `-0.001`                                          | Rejected                                             |
+| `isValidLimitCorrectness`                | String (Category limit): String that is not purely a numerical value                                             | `1,000`, `twenty`                                                       | Rejected                                             |
+| `isValidLimitCorrectness`                | String (Category limit): String representing a numerical value with up to 2 decimal places greater than 0        | `100`, `1.25`, `.25`, `0.01`                                                    | Accepted                                             |
+| `isValidAmountCorrectness`               | BigDecimal (Purchase amount): BigDecimal with a scale greater than 2 or a value less than or equal to 0          | `BigDecimal.valueOf(1, 3)`, `10.125`, `BigDecimal.ZERO`, `0.003`, `-10` | Rejected                                             |                                             |
+| `isValidAmountCorrectness`               | BigDecimal (Purchase amount): BigDecimal with a scale less than or equal to 2 and a value greater than 0         | `100`, `1.25`, `.25`                                                    | Rejected                                             |                                             |
+| `rejectsZeroPurchaseAmount`              | Purchase amount: invalid zero partition                                                                          | `0.00`                                                                  | Rejected                                             |
+| `rejectsPurchaseAmountWithThreeDecimals` | Purchase amount: invalid precision partition                                                                     | `1.001`                                                                 | Rejected because it has more than two decimal places |
+| `rejectsMissingRequiredFields`           | Required budget ID: invalid blank partition                                                                      | `" "`                                                                   | Rejected                                             |
+| `acceptsValidPurchase`                   | Complete valid purchase                                                                                          | Budget ID `budget-1`, name `Lunch`, amount `12.50`                      | Accepted                                             |
 
 ### `CategoryServiceTest`
 
@@ -45,76 +49,77 @@ amounts and exactly two decimal places at values near `0.00`.
 
 `src/test/java/com/collective404/budget/service/CategoryUpdateServiceTest.java`
 
-| Test method | Input/partition | Boundary/example | Expected outcome |
-|---|---|---|---|
-| `updatesExistingCategory` | Valid name and limit | `Food`, `150.00` | Both fields update and persistence succeeds |
-| `updatesNameOnly` | Omitted limit | Name `Food`, limit omitted | Name updates; existing `200.00` limit remains |
-| `updatesLimitOnly` | Omitted name | Limit `150.00`, name omitted | Limit updates; existing name remains |
-| `rejectsNoUpdateFields` | Both update fields omitted | Name and limit both `null` | 400 |
-| `rejectsInvalidName` | Invalid category-name partition | `"123!@#"` | 400 |
-| `rejectsInvalidLimit` | Negative limit partition | `-50.00` | 400 |
-| `rejectsUnknownCategory` | Unknown category lookup | `missing-category` | 404 |
-| `rejectsDuplicateName` | Duplicate name ignoring letter case | `Groceries` vs `rEnT` where `Rent` exists | 409 |
-| `failedUpdateDoesNotModifyData` | Invalid update followed by persistence check | Invalid name plus valid limit | Stored JSON remains unchanged |
-| `rejectsUpdateForWrongClient` | Budget ownership mismatch | `other-key` accessing `client-1` budget | 403 |
-
-Additional boundaries to add explicitly are limit exactly equal to spent,
-limit below spent, zero limit, and limit with more than two decimal places.
+| Test method                     | Input/partition                              | Boundary/example                          | Expected outcome                              |
+|---------------------------------|----------------------------------------------|-------------------------------------------|-----------------------------------------------|
+| `updatesExistingCategory`       | Valid name and limit                         | `Food`, `150.00`                          | Both fields update and persistence succeeds   |
+| `updatesNameOnly`               | Omitted limit                                | Name `Food`, limit omitted                | Name updates; existing `200.00` limit remains |
+| `updatesLimitOnly`              | Omitted name                                 | Limit `150.00`, name omitted              | Limit updates; existing name remains          |
+| `updatesToLimitEqualsSpent`     | Limit equal to amount spent                  | Limit `50.00`                             | Limit updates                                 |
+| `updatesToLimitBelowSpent`      | Limit below amount spent                     | Limit `20.00`                             | Limit updates                                 |
+| `rejectsNoUpdateFields`         | Both update fields omitted                   | Name and limit both `null`                | 400                                           |
+| `rejectsInvalidName`            | Invalid category-name partition              | `"123!@#"`                                | 400                                           |
+| `rejectsInvalidLimit`           | Negative limit partition                     | `-50.00`                                  | 400                                           |
+| `rejectsZeroLimit`              | Zero limit partition                         | `0`                                       | 400                                           |
+| `rejectsTooLongLimit`           | More than 2 decimal places limit partition   | `200.555`                                 | 400                                           |
+| `rejectsUnknownCategory`        | Unknown category lookup                      | `missing-category`                        | 404                                           |
+| `rejectsDuplicateName`          | Duplicate name ignoring letter case          | `Groceries` vs `rEnT` where `Rent` exists | 409                                           |
+| `failedUpdateDoesNotModifyData` | Invalid update followed by persistence check | Invalid name plus valid limit             | Stored JSON remains unchanged                 |
+| `rejectsUpdateForWrongClient`   | Budget ownership mismatch                    | `other-key` accessing `client-1` budget   | 403                                           |
 
 ### `PurchaseServiceTest`
 
 `src/test/java/com/collective404/budget/service/PurchaseServiceTest.java`
 
-| Test method | Input/partition | Boundary/example | Expected outcome |
-|---|---|---|---|
-| `deleteReturnsRecalculatedSpent` | Existing purchase with remaining purchases | Delete `20.00`, leave `30.00` | Spent becomes `30.00` |
-| `deleteReturnsRecalculatedRemaining` | Recalculated limit minus spent | Limit `100.00`, spent `30.00` | Remaining is `70.00` |
-| `deleteReturnsDeletedPurchaseId` | Existing purchase | Deleted ID `dddd...dddd` | Deleted purchase ID is returned |
-| `deletePersistsRemovalOfThePurchase` | Existing purchase removal | Purchase is present before deletion | Purchase is absent afterward |
-| `deleteWithUnknownApiKeyThrowsBadRequest` | Unknown API key | Key not in clients data | 400 |
-| `deleteWithMissingApiKeyThrowsBadRequest` | Missing API key | `null` key | 400 |
-| `deleteBudgetOwnedByAnotherClientThrowsForbidden` | Budget ownership mismatch | Other client's budget | 403 |
-| `deleteUnknownBudgetThrowsNotFound` | Unknown budget lookup | Budget not found | 404 |
-| `deleteUnknownPurchaseThrowsNotFound` | Unknown purchase lookup | Missing purchase ID | 404 |
-| `deletePurchaseInDifferentBudgetThrowsNotFound` | Purchase exists only in a different budget | Purchase/budget combination mismatch | 404 |
-| `rejectsOtherClientsBudget` | Other client's budget | Owner mismatch | Rejected |
-| `createWithUnknownApiKeyThrowsBadRequest` | Purchase creation with unknown API key | Unknown key | 400 |
-| `rejectsOtherClientsBudgetWithForbiddenStatus` | Purchase creation/other-budget ownership | Other client's budget | 403 |
-| `ownerPurchaseHasExpectedCategory` | Valid purchase and category lookup | Owner category `Food` | Purchase is created in `Food` |
-| `ownerPurchaseHasExpectedAmount` | Valid positive purchase amount | `12.50` | Returned purchase retains `12.50` |
+| Test method                                       | Input/partition                            | Boundary/example                     | Expected outcome                  |
+|---------------------------------------------------|--------------------------------------------|--------------------------------------|-----------------------------------|
+| `deleteReturnsRecalculatedSpent`                  | Existing purchase with remaining purchases | Delete `20.00`, leave `30.00`        | Spent becomes `30.00`             |
+| `deleteReturnsRecalculatedRemaining`              | Recalculated limit minus spent             | Limit `100.00`, spent `30.00`        | Remaining is `70.00`              |
+| `deleteReturnsDeletedPurchaseId`                  | Existing purchase                          | Deleted ID `dddd...dddd`             | Deleted purchase ID is returned   |
+| `deletePersistsRemovalOfThePurchase`              | Existing purchase removal                  | Purchase is present before deletion  | Purchase is absent afterward      |
+| `deleteWithUnknownApiKeyThrowsBadRequest`         | Unknown API key                            | Key not in clients data              | 400                               |
+| `deleteWithMissingApiKeyThrowsBadRequest`         | Missing API key                            | `null` key                           | 400                               |
+| `deleteBudgetOwnedByAnotherClientThrowsForbidden` | Budget ownership mismatch                  | Other client's budget                | 403                               |
+| `deleteUnknownBudgetThrowsNotFound`               | Unknown budget lookup                      | Budget not found                     | 404                               |
+| `deleteUnknownPurchaseThrowsNotFound`             | Unknown purchase lookup                    | Missing purchase ID                  | 404                               |
+| `deletePurchaseInDifferentBudgetThrowsNotFound`   | Purchase exists only in a different budget | Purchase/budget combination mismatch | 404                               |
+| `rejectsOtherClientsBudget`                       | Other client's budget                      | Owner mismatch                       | Rejected                          |
+| `createWithUnknownApiKeyThrowsBadRequest`         | Purchase creation with unknown API key     | Unknown key                          | 400                               |
+| `rejectsOtherClientsBudgetWithForbiddenStatus`    | Purchase creation/other-budget ownership   | Other client's budget                | 403                               |
+| `ownerPurchaseHasExpectedCategory`                | Valid purchase and category lookup         | Owner category `Food`                | Purchase is created in `Food`     |
+| `ownerPurchaseHasExpectedAmount`                  | Valid positive purchase amount             | `12.50`                              | Returned purchase retains `12.50` |
 
 ### `BudgetServiceTest`
 
 `src/test/java/com/collective404/budget/service/BudgetServiceTest.java`
 
-| Test method | Input/partition | Boundary/example | Expected outcome |
-|---|---|---|---|
-| `unknownApiKeyIsUnauthorized` | Unknown API key lookup | `unknown-key` | 401 |
-| `emptyClientsFileIsUnauthorized` | Empty/null client datastore | `null` clients | 401 |
-| `unknownBudgetIsNotFound` | Budget lookup misses | Budget list has only another ID | 404 |
-| `emptyBudgetsFileIsNotFound` | Empty/null budget datastore | `null` budgets | 404 |
-| `otherClientsBudgetIsForbidden` | Valid API key for a different client | `OTHER_API_KEY` | 403 |
-| `budgetWithNoOwnerIsForbidden` | Budget owner is missing | `null` owner | 403 |
-| `forbiddenRequestNeverReadsPurchases` | Forbidden report request | Other-client ownership | Purchase data is not read |
-| `ownerGetsReport` | Valid owner with no categories/purchases | Empty data lists | 200 |
-| `ownerMatchIgnoresCase` | Owner-name casing differs | Uppercase owner name | 200 |
-| `sameNameClientsCanOnlyReadBudgetsOwnedByTheirId` | Duplicate client names with different IDs | Two clients share a name | ID-matching client gets 200; other gets 403 |
-| `budgetWithNoCategoriesHasZeroTotals` | No categories/purchases | Empty lists | Zero totals and no category/purchase rows |
-| `categoryWithNoPurchasesShowsItsFullLimitRemaining` | Category with no purchases | Limit `200.00`, spent `0.00` | Remaining `200.00`, 0 percent |
-| `computesCategoryAndOverallNumbers` | Multiple categories and purchases | Food `75.50`, Rent `1000.00` | Category and overall totals match |
-| `overspentCategoryHasNegativeRemaining` | Spent greater than limit | Limit `100.00`, spent `150.00` | Remaining `-50.00`, 150 percent |
-| `roundsPurchasesUpAndRemainingDown` | Monetary rounding partitions | Purchase `3.331`, limit `10.00` | Spent `3.34`, remaining `6.66` |
-| `ignoresOtherBudgetsAndOrphanPurchases` | Cross-budget and orphan records | Records outside requested budget/category | They are excluded |
-| `purchaseShowsItsCategoryName` | Purchase-category lookup | Food category | Purchase summary uses `Food` |
-| `purchasesAreSortedOldestFirst` | Purchase date ordering | 2026-10-20 vs 2026-10-01 | Older purchase appears first |
-| `nullCategoryAndPurchaseListsAreTreatedAsEmpty` | Null collection partition | `null` categories and purchases | Lists become empty |
-| `readFailureIsPassedUp` | Datastore read failure | IOException from client read | IOException reaches the caller/controller |
-| `roundingHelpersTreatNullAsZeroAndZeroLimitHasNoPercent` | Null monetary input and zero limit | `null`, `0.00` | Null rounds to zero; zero limit has no percent |
-| `rejectsCategoryWhenBudgetBelongsToAnotherClient` | Category creation ownership mismatch | Owner is `other-client` | 403 |
-| `rejectedCategoryIsNeverSaved` | Rejected category write | Ownership mismatch | No category write |
-| `createsCategoryWhenBudgetBelongsToClient` | Valid category ownership | Budget owner matches client | Category creation result succeeds |
-| `createdCategoryIsSaved` | Valid category persistence | Valid owner and category | Category is written |
-| `newlyCreatedBudgetStoresClientId` | Omitted budget ID | New budget creation | Budget stores the client's ID/name ownership information |
+| Test method                                              | Input/partition                           | Boundary/example                          | Expected outcome                                         |
+|----------------------------------------------------------|-------------------------------------------|-------------------------------------------|----------------------------------------------------------|
+| `unknownApiKeyIsUnauthorized`                            | Unknown API key lookup                    | `unknown-key`                             | 401                                                      |
+| `emptyClientsFileIsUnauthorized`                         | Empty/null client datastore               | `null` clients                            | 401                                                      |
+| `unknownBudgetIsNotFound`                                | Budget lookup misses                      | Budget list has only another ID           | 404                                                      |
+| `emptyBudgetsFileIsNotFound`                             | Empty/null budget datastore               | `null` budgets                            | 404                                                      |
+| `otherClientsBudgetIsForbidden`                          | Valid API key for a different client      | `OTHER_API_KEY`                           | 403                                                      |
+| `budgetWithNoOwnerIsForbidden`                           | Budget owner is missing                   | `null` owner                              | 403                                                      |
+| `forbiddenRequestNeverReadsPurchases`                    | Forbidden report request                  | Other-client ownership                    | Purchase data is not read                                |
+| `ownerGetsReport`                                        | Valid owner with no categories/purchases  | Empty data lists                          | 200                                                      |
+| `ownerMatchIgnoresCase`                                  | Owner-name casing differs                 | Uppercase owner name                      | 200                                                      |
+| `sameNameClientsCanOnlyReadBudgetsOwnedByTheirId`        | Duplicate client names with different IDs | Two clients share a name                  | ID-matching client gets 200; other gets 403              |
+| `budgetWithNoCategoriesHasZeroTotals`                    | No categories/purchases                   | Empty lists                               | Zero totals and no category/purchase rows                |
+| `categoryWithNoPurchasesShowsItsFullLimitRemaining`      | Category with no purchases                | Limit `200.00`, spent `0.00`              | Remaining `200.00`, 0 percent                            |
+| `computesCategoryAndOverallNumbers`                      | Multiple categories and purchases         | Food `75.50`, Rent `1000.00`              | Category and overall totals match                        |
+| `overspentCategoryHasNegativeRemaining`                  | Spent greater than limit                  | Limit `100.00`, spent `150.00`            | Remaining `-50.00`, 150 percent                          |
+| `roundsPurchasesUpAndRemainingDown`                      | Monetary rounding partitions              | Purchase `3.331`, limit `10.00`           | Spent `3.34`, remaining `6.66`                           |
+| `ignoresOtherBudgetsAndOrphanPurchases`                  | Cross-budget and orphan records           | Records outside requested budget/category | They are excluded                                        |
+| `purchaseShowsItsCategoryName`                           | Purchase-category lookup                  | Food category                             | Purchase summary uses `Food`                             |
+| `purchasesAreSortedOldestFirst`                          | Purchase date ordering                    | 2026-10-20 vs 2026-10-01                  | Older purchase appears first                             |
+| `nullCategoryAndPurchaseListsAreTreatedAsEmpty`          | Null collection partition                 | `null` categories and purchases           | Lists become empty                                       |
+| `readFailureIsPassedUp`                                  | Datastore read failure                    | IOException from client read              | IOException reaches the caller/controller                |
+| `roundingHelpersTreatNullAsZeroAndZeroLimitHasNoPercent` | Null monetary input and zero limit        | `null`, `0.00`                            | Null rounds to zero; zero limit has no percent           |
+| `rejectsCategoryWhenBudgetBelongsToAnotherClient`        | Category creation ownership mismatch      | Owner is `other-client`                   | 403                                                      |
+| `rejectedCategoryIsNeverSaved`                           | Rejected category write                   | Ownership mismatch                        | No category write                                        |
+| `createsCategoryWhenBudgetBelongsToClient`               | Valid category ownership                  | Budget owner matches client               | Category creation result succeeds                        |
+| `createdCategoryIsSaved`                                 | Valid category persistence                | Valid owner and category                  | Category is written                                      |
+| `newlyCreatedBudgetStoresClientId`                       | Omitted budget ID                         | New budget creation                       | Budget stores the client's ID/name ownership information |
 
 ## HTTP-controller tests
 
@@ -328,16 +333,14 @@ methods as sufficient evidence alone.
 
 Priority gaps include:
 
-1. Explicit tests for zero and negative category limits, and limit precision.
-2. Explicit tests for limit equal to, below, and above spent amount.
+1. Explicit tests for zero and negative category limits, and limit precision. - done
+2. Explicit tests for limit equal to, below, and above spent amount. - done
 3. Negative purchase amounts, exactly-two-decimal boundaries, and malformed
    purchase JSON.
 4. Missing/unknown budget and category partitions for PATCH where the suite
    currently relies on one or more of unit, controller, and Postman coverage.
 5. Datastore failure and malformed-ID partitions for every endpoint where
    applicable.
-6. Companion-client test coverage for the complete sign-up/login, account,
-   purchase, budget, and date-filter workflows.
 
 
 

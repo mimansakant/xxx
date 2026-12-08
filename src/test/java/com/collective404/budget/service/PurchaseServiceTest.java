@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
@@ -306,6 +306,42 @@ class PurchaseServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus(),
                 "an invalid API key should return 400");
+    }
+
+    @Test
+    void createWithUnknownBudgetThrowsNotFound() throws IOException {
+        doReturn(List.of(new Client(CLIENT_ID, CLIENT_NAME, API_KEY)))
+                .when(dataStore).readList(eq(CLIENTS_FILE), any());
+        PurchaseRequest request = new PurchaseRequest();
+        request.setBudgetId("unknown-budget");
+        request.setName("Lunch");
+        request.setAmount(PURCHASE_AMOUNT);
+        request.setCategory(CATEGORY_ID);
+
+        final BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.createPurchase(
+                        request, API_KEY, CATEGORY_ID));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus(),
+                "an unknown budget should return 404");
+    }
+
+    @Test
+    void createWithUnknownCategoryThrowsNotFound() throws IOException {
+        doReturn(List.of(new Client(CLIENT_ID, CLIENT_NAME, API_KEY)))
+                .when(dataStore).readList(eq(CLIENTS_FILE), any());
+        PurchaseRequest request = new PurchaseRequest();
+        request.setBudgetId(BUDGET_ID);
+        request.setName("Lunch");
+        request.setAmount(PURCHASE_AMOUNT);
+        request.setCategory("unknown-category");
+
+        final BudgetServiceException exception = assertThrows(
+                BudgetServiceException.class,
+                () -> service.createPurchase(
+                        request, API_KEY, "unknown-category"));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus(),
+                "an unknown category should return 404");
     }
 
     @Test

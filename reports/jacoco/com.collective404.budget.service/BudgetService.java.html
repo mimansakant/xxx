@@ -489,7 +489,7 @@ public class BudgetService {
 <span class="fc" id="L489">            throw new BadRequestException(&quot;invalid category name&quot;);</span>
         }
 
-<span class="fc bfc" id="L492" title="All 4 branches covered.">        if (limit != null &amp;&amp; limit.compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="fc bfc" id="L492" title="All 4 branches covered.">        if (limit != null &amp;&amp; !InputValidator.isValidLimit(limit.toString())) {</span>
 <span class="fc" id="L493">            throw new BadRequestException(&quot;invalid limit&quot;);</span>
         }
 
@@ -547,13 +547,13 @@ public class BudgetService {
 <span class="fc" id="L547">        BigDecimal amountSpent = BigDecimal.ZERO</span>
 <span class="fc" id="L548">                .setScale(2, RoundingMode.UNNECESSARY);</span>
 
-<span class="pc bpc" id="L550" title="1 of 2 branches missed.">        for (Purchase purchase : allPurchases) {</span>
-<span class="nc bnc" id="L551" title="All 2 branches missed.">            if (purchase.getCategoryId().equals(existingCategory.getId())) {</span>
-<span class="nc" id="L552">                BigDecimal amount = purchase.getAmount()</span>
-<span class="nc" id="L553">                    .setScale(2, RoundingMode.CEILING);</span>
-<span class="nc" id="L554">                amountSpent = amountSpent.add(amount);</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">        for (Purchase purchase : allPurchases) {</span>
+<span class="pc bpc" id="L551" title="1 of 2 branches missed.">            if (purchase.getCategoryId().equals(existingCategory.getId())) {</span>
+<span class="fc" id="L552">                BigDecimal amount = purchase.getAmount()</span>
+<span class="fc" id="L553">                    .setScale(2, RoundingMode.CEILING);</span>
+<span class="fc" id="L554">                amountSpent = amountSpent.add(amount);</span>
             }
-<span class="nc" id="L556">        }</span>
+<span class="fc" id="L556">        }</span>
 
 <span class="fc bfc" id="L558" title="All 2 branches covered.">        if (name != null) {</span>
 <span class="fc" id="L559">            existingCategory.setName(name.trim());</span>

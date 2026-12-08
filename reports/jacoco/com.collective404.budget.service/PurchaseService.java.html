@@ -88,8 +88,8 @@ public final class PurchaseService {
 <span class="fc" id="L88">                .filter(item -&gt; request.getBudgetId().trim()</span>
 <span class="fc" id="L89">                        .equals(item.getId()))</span>
 <span class="fc" id="L90">                .findFirst().orElse(null);</span>
-<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (budget == null) {</span>
-<span class="nc" id="L92">            throw new BudgetServiceException(</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (budget == null) {</span>
+<span class="fc" id="L92">            throw new BudgetServiceException(</span>
                     ExceptionType.NOTFOUND_EX,
                     &quot;Budget not found&quot;);
         }

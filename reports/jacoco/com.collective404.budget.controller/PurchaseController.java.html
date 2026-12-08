@@ -53,27 +53,26 @@ public final class PurchaseController {
                     required = false)
             final String apiKey
     ) throws BudgetServiceException, BadRequestException {
-
-<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (!InputValidator.isValidPurchaseRequest(request)) {</span>
-<span class="nc" id="L58">            throw new BadRequestException(&quot;Invalid purchase request&quot;);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!InputValidator.isValidPurchaseRequest(request)) {</span>
+<span class="fc" id="L57">            throw new BadRequestException(&quot;Invalid purchase request&quot;);</span>
         }
-<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
-<span class="fc" id="L61">            throw new BadRequestException(</span>
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L60">            throw new BadRequestException(</span>
                     &quot;Missing &quot; + BudgetController.API_KEY_HEADER + &quot; header&quot;);
         }
 
         final PurchaseService.PurchaseCreationResult result;
         final Purchase purchase;
         try {
-<span class="fc" id="L68">            result = purchaseService.createPurchase(</span>
-<span class="fc" id="L69">                            request, apiKey.trim(), request.getCategory());</span>
-<span class="fc" id="L70">            purchase = result.purchase();</span>
-<span class="nc" id="L71">        } catch (IOException e) {</span>
-<span class="nc" id="L72">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+<span class="fc" id="L67">            result = purchaseService.createPurchase(</span>
+<span class="fc" id="L68">                            request, apiKey.trim(), request.getCategory());</span>
+<span class="fc" id="L69">            purchase = result.purchase();</span>
+<span class="fc" id="L70">        } catch (IOException e) {</span>
+<span class="fc" id="L71">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
                     &quot;Purchase data is unavailable&quot;);
-<span class="fc" id="L74">        }</span>
+<span class="fc" id="L73">        }</span>
 
-<span class="fc" id="L76">        return ResponseEntity.status(HttpStatus.CREATED).body(purchase);</span>
+<span class="fc" id="L75">        return ResponseEntity.status(HttpStatus.CREATED).body(purchase);</span>
     }
 
     /**
@@ -101,26 +100,26 @@ public final class PurchaseController {
                     value = BudgetController.API_KEY_HEADER,
                     required = false) final String apiKey
     ) throws BudgetServiceException, BadRequestException {
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">        if (!InputValidator.isValidUuid(budgetId)) {</span>
-<span class="nc" id="L105">            throw new BadRequestException(&quot;BudgetId must be a valid UUID&quot;);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(budgetId)) {</span>
+<span class="fc" id="L104">            throw new BadRequestException(&quot;BudgetId must be a valid UUID&quot;);</span>
         }
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(id)) {</span>
-<span class="fc" id="L108">            throw new BadRequestException(&quot;Purchase id must be a valid UUID&quot;);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!InputValidator.isValidUuid(id)) {</span>
+<span class="fc" id="L107">            throw new BadRequestException(&quot;Purchase id must be a valid UUID&quot;);</span>
         }
-<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
-<span class="fc" id="L111">            throw new BadRequestException(</span>
+<span class="pc bpc" id="L109" title="1 of 4 branches missed.">        if (apiKey == null || apiKey.isBlank()) {</span>
+<span class="fc" id="L110">            throw new BadRequestException(</span>
                     &quot;Missing &quot; + BudgetController.API_KEY_HEADER + &quot; header&quot;);
         }
 
         final PurchaseDeleteResponse result;
         try {
-<span class="fc" id="L117">            result = purchaseService.deletePurchase(</span>
-<span class="fc" id="L118">                    apiKey.trim(), budgetId, id);</span>
-<span class="nc" id="L119">        } catch (IOException e) {</span>
-<span class="nc" id="L120">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
+<span class="fc" id="L116">            result = purchaseService.deletePurchase(</span>
+<span class="fc" id="L117">                    apiKey.trim(), budgetId, id);</span>
+<span class="fc" id="L118">        } catch (IOException e) {</span>
+<span class="fc" id="L119">            throw new BudgetServiceException(ExceptionType.DATASTORE_EX,</span>
                     &quot;Purchase data is unavailable&quot;);
-<span class="fc" id="L122">        }</span>
-<span class="fc" id="L123">        return ResponseEntity.ok(result);</span>
+<span class="fc" id="L121">        }</span>
+<span class="fc" id="L122">        return ResponseEntity.ok(result);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

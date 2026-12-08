@@ -38,6 +38,8 @@ class CategoryUpdateServiceTest {
     private static final String CATEGORY_LIMIT = "150.00";
     /** File containing category fixtures. */
     private static final String CATEGORIES_FILE = "categories.json";
+    /** File containing purchase fixtures. */
+    private static final String PURCHASES_FILE = "purchases.json";
 
     /** Service under test. */
     private BudgetService service;
@@ -71,8 +73,19 @@ class CategoryUpdateServiceTest {
             ]
             """
         );
-
-        Files.writeString(tempDir.resolve("purchases.json"), "[]");
+        Files.writeString(tempDir.resolve(PURCHASES_FILE),
+                """
+                [
+                    {
+                        "categoryId": "category-1",
+                        "id":"purchase-1",
+                        "name":"Trader Joe's purchase",
+                        "amount":50.00,
+                        "date":"2026-10-28"
+                    }
+                ]
+                """
+        );
 
         final BudgetDataStore dataStore = new BudgetDataStore(
                 new ObjectMapper(), tempDir);
@@ -96,8 +109,8 @@ class CategoryUpdateServiceTest {
         assertEquals(CATEGORY_ID, updated.getId());
         assertEquals(CATEGORY_NAME, updated.getName());
         assertEquals(new BigDecimal(CATEGORY_LIMIT), updated.getLimit());
-        assertEquals(new BigDecimal("0.00"), result.amountSpent());
-        assertEquals(new BigDecimal(CATEGORY_LIMIT), result.remainingAmount());
+        assertEquals(new BigDecimal("50.00"), result.amountSpent());
+        assertEquals(new BigDecimal("100.00"), result.remainingAmount());
 
         ObjectMapper mapper = new ObjectMapper();
 
@@ -134,6 +147,30 @@ class CategoryUpdateServiceTest {
     }
 
     @Test
+    void updatesToLimitEqualsSpent() throws Exception {
+        BigDecimal newLimit = new BigDecimal("50.00");
+        BudgetService.CategoryUpdateResult result = service.updateCategory(
+                API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                newLimit);
+
+        Category updated = result.category();
+        assertEquals("Groceries", updated.getName());
+        assertEquals(newLimit, updated.getLimit());
+    }
+
+    @Test
+    void updatesToLimitBelowSpent() throws Exception {
+        BigDecimal newLimit = new BigDecimal("10.00");
+        BudgetService.CategoryUpdateResult result = service.updateCategory(
+                API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                newLimit);
+
+        Category updated = result.category();
+        assertEquals("Groceries", updated.getName());
+        assertEquals(newLimit, updated.getLimit());
+    }
+
+    @Test
     void rejectsNoUpdateFields() throws Exception {
         BadRequestException exception = assertThrows(
             BadRequestException.class,
@@ -163,6 +200,30 @@ class CategoryUpdateServiceTest {
             () -> service.updateCategory(
                     API_KEY, BUDGET_ID, CATEGORY_ID, null,
                     new BigDecimal("-50.00")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertTrue(exception.getMessage().contains("invalid limit"));
+    }
+
+    @Test
+    void rejectsZeroLimit() throws Exception {
+        BadRequestException exception = assertThrows(
+                BadRequestException.class,
+                () -> service.updateCategory(
+                        API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                        new BigDecimal("0")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertTrue(exception.getMessage().contains("invalid limit"));
+    }
+
+    @Test
+    void rejectsTooLongLimit() throws Exception {
+        BadRequestException exception = assertThrows(
+                BadRequestException.class,
+                () -> service.updateCategory(
+                        API_KEY, BUDGET_ID, CATEGORY_ID, null,
+                        new BigDecimal("200.555")));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
         assertTrue(exception.getMessage().contains("invalid limit"));

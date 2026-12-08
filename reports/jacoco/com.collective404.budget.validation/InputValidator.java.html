@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InputValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Budget Service</a> &gt; <a href="index.source.html" class="el_package">com.collective404.budget.validation</a> &gt; <span class="el_source">InputValidator.java</span></div><h1>InputValidator.java</h1><pre class="source lang-java linenums">package com.collective404.budget.validation;
 
+import com.collective404.budget.dto.PurchaseRequest;
+
 import java.math.BigDecimal;
 import java.util.UUID;
-import com.collective404.budget.dto.PurchaseRequest;
 
 /**
  * Validator for API inputs.
@@ -18,12 +19,12 @@ public final class InputValidator {
      */
     public static boolean isValidPurchaseRequest(
             final PurchaseRequest request) {
-<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        return request != null</span>
-<span class="pc bpc" id="L22" title="1 of 2 branches missed.">                &amp;&amp; request.getBudgetId() != null</span>
-<span class="fc bfc" id="L23" title="All 2 branches covered.">                &amp;&amp; !request.getBudgetId().isBlank()</span>
-<span class="pc bpc" id="L24" title="1 of 2 branches missed.">                &amp;&amp; request.getName() != null</span>
-<span class="pc bpc" id="L25" title="1 of 2 branches missed.">                &amp;&amp; !request.getName().isBlank()</span>
-<span class="fc bfc" id="L26" title="All 2 branches covered.">                &amp;&amp; isValidAmount(request.getAmount());</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        return request != null</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">                &amp;&amp; request.getBudgetId() != null</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">                &amp;&amp; !request.getBudgetId().isBlank()</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">                &amp;&amp; request.getName() != null</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">                &amp;&amp; !request.getName().isBlank()</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">                &amp;&amp; isValidAmount(request.getAmount());</span>
     }
 
     private InputValidator() {
@@ -36,13 +37,13 @@ public final class InputValidator {
      * @return true if the ID is a valid UUID
      */
     public static boolean isValidUuid(final String id) {
-<span class="pc bpc" id="L39" title="2 of 4 branches missed.">        if (id == null || id.isBlank()) {</span>
-<span class="nc" id="L40">            return false;</span>
+<span class="fc bfc" id="L40" title="All 4 branches covered.">        if (id == null || id.isBlank()) {</span>
+<span class="fc" id="L41">            return false;</span>
         }
         try {
-<span class="fc" id="L43">            return UUID.fromString(id).toString().equalsIgnoreCase(id);</span>
-<span class="fc" id="L44">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L45">            return false;</span>
+<span class="fc" id="L44">            return UUID.fromString(id).toString().equalsIgnoreCase(id);</span>
+<span class="fc" id="L45">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L46">            return false;</span>
         }
     }
 
@@ -56,12 +57,12 @@ public final class InputValidator {
     public static boolean isValidLimit(final String limit) {
         BigDecimal limitNum;
         try {
-<span class="fc" id="L59">            limitNum = new BigDecimal(limit);</span>
-<span class="nc" id="L60">        } catch (NumberFormatException e) {</span>
-<span class="nc" id="L61">            return false;</span>
-<span class="fc" id="L62">        }</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        return limitNum.scale() &lt;= 2</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">                &amp;&amp; limitNum.compareTo(BigDecimal.ZERO) &gt; 0;</span>
+<span class="fc" id="L60">            limitNum = new BigDecimal(limit);</span>
+<span class="fc" id="L61">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L62">            return false;</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return limitNum.scale() &lt;= 2</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">                &amp;&amp; limitNum.compareTo(BigDecimal.ZERO) &gt; 0;</span>
     }
 
     /**
@@ -72,9 +73,9 @@ public final class InputValidator {
      * @return true if the amount is valid
      */
     public static boolean isValidAmount(final BigDecimal amount) {
-<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        return amount != null</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">                &amp;&amp; amount.compareTo(BigDecimal.ZERO) &gt; 0</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">                &amp;&amp; amount.scale() &lt;= 2;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        return amount != null</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                &amp;&amp; amount.compareTo(BigDecimal.ZERO) &gt; 0</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                &amp;&amp; amount.scale() &lt;= 2;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
