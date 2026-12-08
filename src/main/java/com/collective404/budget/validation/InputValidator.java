@@ -1,6 +1,7 @@
 package com.collective404.budget.validation;
 
 import com.collective404.budget.dto.PurchaseRequest;
+import org.springframework.boot.json.JsonParseException;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -19,12 +20,16 @@ public final class InputValidator {
      */
     public static boolean isValidPurchaseRequest(
             final PurchaseRequest request) {
-        return request != null
-                && request.getBudgetId() != null
-                && !request.getBudgetId().isBlank()
-                && request.getName() != null
-                && !request.getName().isBlank()
-                && isValidAmount(request.getAmount());
+        try {
+            return request != null
+                    && request.getBudgetId() != null
+                    && !request.getBudgetId().isBlank()
+                    && request.getName() != null
+                    && !request.getName().isBlank()
+                    && isValidAmount(request.getAmount());
+        } catch (JsonParseException E) {
+            return false;
+        }
     }
 
     private InputValidator() {

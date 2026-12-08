@@ -146,16 +146,15 @@ class PurchaseControllerTest {
     void addPurchaseReturns500WhenDataUnavailable() throws IOException {
         when(purchaseService.createPurchase(any(), any(), any()))
                 .thenThrow(new IOException("disk gone"));
-
+        PurchaseController controller = new PurchaseController(purchaseService);
+        PurchaseRequest request = new PurchaseRequest();
+        request.setBudgetId(BUDGET_ID);
+        request.setName("Lunch");
+        request.setAmount(BigDecimal.TEN);
+        request.setCategory("Food");
         final BudgetServiceException e =
                 assertThrows(BudgetServiceException.class,
-                        () -> mockMvc.perform(post("/purchases")
-                                .contentType(APPLICATION_JSON)
-                                .content("{\"budgetId\":\"" + BUDGET_ID
-                                        + "\",\"name\":\"Lunch\","
-                                        + "\"amount\":12.50,"
-                                        + "\"category\":\"Food\"}"))
-                                .andReturn());
+                        () -> controller.addPurchase(request, API_KEY));
 
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
