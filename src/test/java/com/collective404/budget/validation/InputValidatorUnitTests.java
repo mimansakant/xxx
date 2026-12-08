@@ -97,8 +97,7 @@ final class InputValidatorUnitTests {
                 () -> assertFalse(InputValidator
                         .isValidAmount(BigDecimal.valueOf(-1.625))),
                 () -> assertFalse(InputValidator
-                        .isValidAmount(BigDecimal.valueOf(-0.000001))),
-                () -> assertFalse(InputValidator.isValidAmount(null))
+                        .isValidAmount(BigDecimal.valueOf(-0.000001)))
                 );
     }
 

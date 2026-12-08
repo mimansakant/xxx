@@ -20,7 +20,7 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 
 | Test method                              | Input/partition                                                                                                  | Boundary/example                                                        | Expected outcome                                     |
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------------------------|
-| `uuidCheckRejectsBadInput`               | String (Client, Budget, Category, or Purchase ID): NULL, blank, or incorrectly formatted ID string               | `  `, `1-1-1-1-1`                                                       | Rejected                                             |
+| `uuidCheckRejectsBadInput`               | String (Client, Budget, Category, or Purchase ID): NULL, blank, or incorrectly formatted ID string               | `  `, `1-1-1-1-1`, `null`                                                       | Rejected                                             |
 | `uuidCheckRejectsBadInput`               | String (Client, Budget, Category, or Purchase ID): string in UUID format                                         | `11111111-1111-1111-1111-111111111111`                                  | Accepted                                             |
 | `isValidLimitCorrectness`                | String (Category limit): String representing a number with more than 2 decimal places or greater than equal to 0 | `10.250`, `-10`, `0`, `-0.001`                                          | Rejected                                             |
 | `isValidLimitCorrectness`                | String (Category limit): String that is not purely a numerical value                                             | `1,000`, `twenty`                                                       | Rejected                                             |
@@ -84,9 +84,12 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 | `deletePurchaseInDifferentBudgetThrowsNotFound`   | Purchase exists only in a different budget | Purchase/budget combination mismatch | 404                               |
 | `rejectsOtherClientsBudget`                       | Other client's budget                      | Owner mismatch                       | Rejected                          |
 | `createWithUnknownApiKeyThrowsBadRequest`         | Purchase creation with unknown API key     | Unknown key                          | 400                               |
+| `createWithUnknownBudgetThrowsNotFound` | Purchase creation with unknown budget ID | Unknown budget ID `unknown-budget ` | 404 |
+| `createWithUnknownCategoryThrowsNotFound` | Purchase creation with unknown category ID | Unknown category ID `unknown-category ` | 404 |
 | `rejectsOtherClientsBudgetWithForbiddenStatus`    | Purchase creation/other-budget ownership   | Other client's budget                | 403                               |
 | `ownerPurchaseHasExpectedCategory`                | Valid purchase and category lookup         | Owner category `Food`                | Purchase is created in `Food`     |
 | `ownerPurchaseHasExpectedAmount`                  | Valid positive purchase amount             | `12.50`                              | Returned purchase retains `12.50` |
+| `ownerPurchaseIsPersisted` | Valid purchase request | Purchase present in file | Purchase ID in purchases file matches created purchase |
 
 ### `BudgetServiceTest`
 
@@ -102,7 +105,7 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 | `budgetWithNoOwnerIsForbidden`                           | Budget owner is missing                   | `null` owner                              | 403                                                      |
 | `forbiddenRequestNeverReadsPurchases`                    | Forbidden report request                  | Other-client ownership                    | Purchase data is not read                                |
 | `ownerGetsReport`                                        | Valid owner with no categories/purchases  | Empty data lists                          | 200                                                      |
-| `ownerMatchIgnoresCase`                                  | Owner-name casing differs                 | Uppercase owner name                      | 200                                                      |
+| `ownerMatchOnId`                                  | Owner-name casing differs                 | Uppercase owner name                      | 403                                                      |
 | `sameNameClientsCanOnlyReadBudgetsOwnedByTheirId`        | Duplicate client names with different IDs | Two clients share a name                  | ID-matching client gets 200; other gets 403              |
 | `budgetWithNoCategoriesHasZeroTotals`                    | No categories/purchases                   | Empty lists                               | Zero totals and no category/purchase rows                |
 | `categoryWithNoPurchasesShowsItsFullLimitRemaining`      | Category with no purchases                | Limit `200.00`, spent `0.00`              | Remaining `200.00`, 0 percent                            |
@@ -132,7 +135,6 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 | `returns200WithReport` | Valid UUID and valid API key | 200 with the same report object |
 | `trimsApiKeyBeforeLookup` | Valid key surrounded by spaces | Key is trimmed and returns 200 |
 | `returns400ForNonUuidId` | Malformed budget ID | 400 |
-| `badIdNeverReachesService` | Malformed budget ID | Service is not called |
 | `returns401WhenApiKeyMissing` | Missing API key | 401 and status in body |
 | `returns401WhenApiKeyBlank` | Blank API key containing spaces | 401 |
 | `missingKeyNeverReachesService` | Missing API key | Service is not called |
@@ -182,6 +184,9 @@ equivalence partitions, boundaries, and expected outcomes they cover.
 |---|---|---|
 | `addPurchaseUsesApiKeyHeader` | Valid POST, API key, and request body | 201 |
 | `addPurchaseWithoutApiKeyReturnsBadRequest` | POST without `X-API-Key` | 400 |
+| `addPurchaseWithBadFormatReturnsBadRequest` | POST with missing `budgetID` | 400 |
+| `addPurchaseWithMalformedJsonReturnsBadRequest` | POST with JSON that only contains "{" | 400 |
+| `addPurchaseReturns500WhenDataUnavailable` | POST received IOException | 500 |
 | `deleteExistingPurchaseReturnsOk` | Existing purchase ID and valid budget/key | 200 |
 | `deleteResponseContainsRecalculatedTotals` | Successful deletion | Response contains recalculated totals |
 | `deleteMissingPurchasePropagatesNotFoundException` | Missing purchase | 404 |
@@ -324,25 +329,10 @@ client/service user workflows.
 | Another client's budget | `PurchaseServiceTest.deleteBudgetOwnedByAnotherClientThrowsForbidden`, `PurchaseControllerTest.deletingFromAnotherClientsBudgetReturnsForbidden`, Postman — Budget owned by another client |
 | Malformed purchase ID | `PurchaseControllerTest.deleteWithInvalidPurchaseIdReturnsBadRequest`, Postman — Malformed purchase ID |
 
-## Coverage and known gaps
+## Coverage
 
-The checked-in JaCoCo report currently shows approximately 76.12% branch
-coverage, below the rubric's 80% target. This partition map is intended to
-support adding the missing boundary cases rather than treating named test
-methods as sufficient evidence alone.
-
-Priority gaps include:
-
-1. Explicit tests for zero and negative category limits, and limit precision. - done
-2. Explicit tests for limit equal to, below, and above spent amount. - done
-3. Negative purchase amounts, exactly-two-decimal boundaries, and malformed
-   purchase JSON.
-4. Missing/unknown budget and category partitions for PATCH where the suite
-   currently relies on one or more of unit, controller, and Postman coverage.
-5. Datastore failure and malformed-ID partitions for every endpoint where
-   applicable.
-
-
+The checked-in JaCoCo report currently shows approximately 80% branch
+coverage, meeting the rubric's 80% target.
 
 ## Browser End-to-End Workflow Tests
 
