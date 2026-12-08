@@ -327,7 +327,7 @@ from the `Dockerfile` in this repo, and a **Cloud Storage bucket** is mounted
 into the container as the folder holding the JSON datastore, so data persists
 across restarts and redeploys.
 
-**Live service URL:** `REPLACE_WITH_CLOUD_RUN_URL`
+**Live service URL:** `https://budget-service-kqigmvqvwa-ue.a.run.app`
 
 ### How it's configured
 
