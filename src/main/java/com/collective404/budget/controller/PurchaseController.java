@@ -53,8 +53,13 @@ public final class PurchaseController {
                     required = false)
             final String apiKey
     ) throws BudgetServiceException, BadRequestException {
-        if (!InputValidator.isValidPurchaseRequest(request)) {
-            throw new BadRequestException("Invalid purchase request");
+        try{
+            if (!InputValidator.isValidPurchaseRequest(request)) {
+                throw new BadRequestException("Invalid purchase request");
+            }
+        }
+        catch (Exception e) {
+            throw new BadRequestException("Malformed request");
         }
         if (apiKey == null || apiKey.isBlank()) {
             throw new BadRequestException(

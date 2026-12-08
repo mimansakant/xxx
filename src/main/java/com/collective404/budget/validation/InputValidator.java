@@ -27,7 +27,7 @@ public final class InputValidator {
                     && request.getName() != null
                     && !request.getName().isBlank()
                     && isValidAmount(request.getAmount());
-        } catch (JsonParseException E) {
+        } catch (JsonParseException e) {
             return false;
         }
     }
