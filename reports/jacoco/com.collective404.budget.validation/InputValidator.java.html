@@ -19,11 +19,11 @@ public final class InputValidator {
      */
     public static boolean isValidPurchaseRequest(
             final PurchaseRequest request) {
-<span class="pc bpc" id="L22" title="1 of 2 branches missed.">        return request != null</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        return request != null</span>
 <span class="pc bpc" id="L23" title="1 of 2 branches missed.">                &amp;&amp; request.getBudgetId() != null</span>
 <span class="fc bfc" id="L24" title="All 2 branches covered.">                &amp;&amp; !request.getBudgetId().isBlank()</span>
 <span class="pc bpc" id="L25" title="1 of 2 branches missed.">                &amp;&amp; request.getName() != null</span>
-<span class="pc bpc" id="L26" title="1 of 2 branches missed.">                &amp;&amp; !request.getName().isBlank()</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">                &amp;&amp; !request.getName().isBlank()</span>
 <span class="fc bfc" id="L27" title="All 2 branches covered.">                &amp;&amp; isValidAmount(request.getAmount());</span>
     }
 
@@ -73,7 +73,7 @@ public final class InputValidator {
      * @return true if the amount is valid
      */
     public static boolean isValidAmount(final BigDecimal amount) {
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        return amount != null</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        return amount != null</span>
 <span class="fc bfc" id="L77" title="All 2 branches covered.">                &amp;&amp; amount.compareTo(BigDecimal.ZERO) &gt; 0</span>
 <span class="fc bfc" id="L78" title="All 2 branches covered.">                &amp;&amp; amount.scale() &lt;= 2;</span>
     }

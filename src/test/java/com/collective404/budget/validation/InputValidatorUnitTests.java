@@ -97,7 +97,8 @@ final class InputValidatorUnitTests {
                 () -> assertFalse(InputValidator
                         .isValidAmount(BigDecimal.valueOf(-1.625))),
                 () -> assertFalse(InputValidator
-                        .isValidAmount(BigDecimal.valueOf(-0.000001)))
+                        .isValidAmount(BigDecimal.valueOf(-0.000001))),
+                () -> assertFalse(InputValidator.isValidAmount(null))
                 );
     }
 
@@ -133,6 +134,22 @@ final class InputValidatorUnitTests {
     void acceptsValidPurchase() {
         assertTrue(InputValidator.isValidPurchaseRequest(validRequest()),
                 "A complete valid purchase request must be accepted");
+    }
+
+    /** Checks that null payloads are rejected. */
+    @Test
+    void rejectsNullPurchase() {
+        assertFalse(InputValidator.isValidPurchaseRequest(null),
+                "A null request must be rejected");
+    }
+
+    /** Checks that payloads with blank names are rejected. */
+    @Test
+    void rejectsBlankNamePurchase() {
+        PurchaseRequest request = validRequest();
+        request.setName("   ");
+        assertFalse(InputValidator.isValidPurchaseRequest(request),
+                "A request with a blank name must be rejected");
     }
 
     private PurchaseRequest validRequest() {

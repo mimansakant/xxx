@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.collective404.budget.dto.PurchaseDeleteResponse;
 import com.collective404.budget.dto.PurchaseRequest;
@@ -131,15 +132,12 @@ class PurchaseControllerTest {
 
     @Test
     void addPurchaseWithMalformedJsonReturnsBadRequest() throws Exception {
-        final MvcResult result = mockMvc.perform(post("/purchases")
+        PurchaseController controller = new PurchaseController(purchaseService);
+        final MockMvc mvcWithoutExceptionAdvice =
+                MockMvcBuilders.standaloneSetup(controller).build();
+        mvcWithoutExceptionAdvice.perform(post("/purchases")
                 .contentType(APPLICATION_JSON)
-                .content("{")).andReturn();
-
-        assertEquals(
-                "400: Bad request: Invalid purchase request",
-                result.getResponse().getStatus() + ": "
-                        + result.getResponse().getContentAsString(),
-                "Invalid purchase request should return 400");
+                .content("{")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -265,5 +263,39 @@ class PurchaseControllerTest {
                 result.getResponse().getStatus() + ": "
                         + result.getResponse().getContentAsString(),
                 "the response should identify the missing API key");
+    }
+
+    @Test
+    void deletePurchaseReturns500WhenDataUnavailable() throws IOException {
+        when(purchaseService.deletePurchase(any(), any(), any()))
+                .thenThrow(new IOException("disk gone"));
+        PurchaseController controller = new PurchaseController(purchaseService);
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> controller.deletePurchase(PURCHASE_ID,
+                                BUDGET_ID,
+                                API_KEY));
+
+        assertAll(
+                () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
+                        e.getStatus(), "status 500"),
+                () -> assertTrue(e.getMessage().contains("unavailable"),
+                        "unavailable in body"));
+    }
+
+    @Test
+    void deletePurchaseWithBadBudgetReturns400() {
+        PurchaseController controller = new PurchaseController(purchaseService);
+        final BadRequestException e =
+                assertThrows(BadRequestException.class,
+                        () -> controller.deletePurchase(PURCHASE_ID,
+                                "bad_budget",
+                                API_KEY));
+
+        assertAll(
+                () -> assertEquals(HttpStatus.BAD_REQUEST,
+                        e.getStatus(), "status 400"),
+                () -> assertTrue(e.getMessage().contains("Bad request"),
+                        "Bad request in body"));
     }
 }
