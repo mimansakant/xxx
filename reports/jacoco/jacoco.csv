@@ -1,6 +1,6 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
 Budget Service,com.collective404.budget.store,BudgetDataStore,18,114,3,5,4,28,4,7,1,6
-Budget Service,com.collective404.budget.model,Purchase,23,33,0,0,12,12,6,6,6,6
+Budget Service,com.collective404.budget.model,Purchase,0,56,0,0,0,24,0,12,0,12
 Budget Service,com.collective404.budget.model,Client,0,36,0,0,0,16,0,8,0,8
 Budget Service,com.collective404.budget.model,Budget,0,36,0,0,0,16,0,8,0,8
 Budget Service,com.collective404.budget.model,Category,0,46,0,0,0,20,0,10,0,10
@@ -20,7 +20,7 @@ Budget Service,com.collective404.budget.dto,BudgetReportResponse.PurchaseSummary
 Budget Service,com.collective404.budget.dto,CategoryRequest,0,46,0,0,0,20,0,10,0,10
 Budget Service,com.collective404.budget.dto,PurchaseResponse,56,0,0,0,24,0,12,0,12,0
 Budget Service,com.collective404.budget.dto,PurchaseRequest,0,31,0,0,0,13,0,9,0,9
-Budget Service,com.collective404.budget.validation,InputValidator,5,70,8,18,3,17,8,9,0,4
+Budget Service,com.collective404.budget.validation,InputValidator,0,75,5,21,0,20,5,12,0,4
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,BudgetService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
@@ -44,5 +44,5 @@ Budget Service,com.collective404.budget.service,PurchaseService.new TypeReferenc
 Budget Service,com.collective404.budget.service,PurchaseService.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,PurchaseService.PurchaseCreationResult,0,6,0,0,0,1,0,1,0,1
 Budget Service,com.collective404.budget.service,BudgetService.CategoryCreationResult,0,9,0,0,0,1,0,1,0,1
-Budget Service,com.collective404.budget.service,PurchaseService,20,419,12,32,3,92,11,28,0,17
-Budget Service,com.collective404.budget.service,BudgetService,43,925,19,117,9,193,18,77,0,27
+Budget Service,com.collective404.budget.service,PurchaseService,14,425,11,33,2,93,10,29,0,17
+Budget Service,com.collective404.budget.service,BudgetService,22,946,17,119,4,198,17,78,0,27
