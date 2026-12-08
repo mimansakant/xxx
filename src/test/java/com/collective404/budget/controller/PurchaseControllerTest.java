@@ -1,6 +1,8 @@
 package com.collective404.budget.controller;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -113,7 +115,7 @@ class PurchaseControllerTest {
     }
 
     @Test
-    void addPurchaseWithInvalidRequestFormatReturnsBadRequest() throws Exception {
+    void addPurchaseWithBadFormatReturnsBadRequest() throws Exception {
         final MvcResult result = mockMvc.perform(post("/purchases")
                 .contentType(APPLICATION_JSON)
                 .content("{\"budgetId\":\""
@@ -150,8 +152,10 @@ class PurchaseControllerTest {
                         () -> mockMvc.perform(post("/purchases")
                                 .contentType(APPLICATION_JSON)
                                 .content("{\"budgetId\":\"" + BUDGET_ID
-                                        + "\",\"name\":\"Lunch\",\"amount\":12.50,"
-                                        + "\"category\":\"Food\"}")).andReturn());
+                                        + "\",\"name\":\"Lunch\","
+                                        + "\"amount\":12.50,"
+                                        + "\"category\":\"Food\"}"))
+                                .andReturn());
 
         assertAll(
                 () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
