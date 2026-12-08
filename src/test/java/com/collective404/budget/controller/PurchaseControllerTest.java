@@ -1,7 +1,7 @@
 package com.collective404.budget.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -17,12 +17,15 @@ import com.collective404.budget.exception.ExceptionType;
 import com.collective404.budget.exception.GlobalExceptionHandler;
 import com.collective404.budget.model.Purchase;
 import com.collective404.budget.service.PurchaseService;
+
+import java.io.IOException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -107,6 +110,54 @@ class PurchaseControllerTest {
                 result.getResponse().getStatus() + ": "
                         + result.getResponse().getContentAsString(),
                 "the response should report the missing API key");
+    }
+
+    @Test
+    void addPurchaseWithInvalidRequestFormatReturnsBadRequest() throws Exception {
+        final MvcResult result = mockMvc.perform(post("/purchases")
+                .contentType(APPLICATION_JSON)
+                .content("{\"budgetId\":\""
+                        + "\",\"name\":\"Lunch\",\"amount\":12.50,"
+                        + "\"category\":\"Food\"}")).andReturn();
+
+        assertEquals(
+                "400: Bad request: Invalid purchase request",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "Invalid purchase request should return 400");
+    }
+
+    @Test
+    void addPurchaseWithMalformedJsonReturnsBadRequest() throws Exception {
+        final MvcResult result = mockMvc.perform(post("/purchases")
+                .contentType(APPLICATION_JSON)
+                .content("{")).andReturn();
+
+        assertEquals(
+                "400: Bad request: Invalid purchase request",
+                result.getResponse().getStatus() + ": "
+                        + result.getResponse().getContentAsString(),
+                "Invalid purchase request should return 400");
+    }
+
+    @Test
+    void addPurchaseReturns500WhenDataUnavailable() throws IOException {
+        when(purchaseService.createPurchase(any(), any(), any()))
+                .thenThrow(new IOException("disk gone"));
+
+        final BudgetServiceException e =
+                assertThrows(BudgetServiceException.class,
+                        () -> mockMvc.perform(post("/purchases")
+                                .contentType(APPLICATION_JSON)
+                                .content("{\"budgetId\":\"" + BUDGET_ID
+                                        + "\",\"name\":\"Lunch\",\"amount\":12.50,"
+                                        + "\"category\":\"Food\"}")).andReturn());
+
+        assertAll(
+                () -> assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
+                        e.getStatus(), "status 500"),
+                () -> assertTrue(e.getMessage().contains("unavailable"),
+                        "unavailable in body"));
     }
 
     @Test
