@@ -489,7 +489,7 @@ public class BudgetService {
             throw new BadRequestException("invalid category name");
         }
 
-        if (limit != null && limit.compareTo(BigDecimal.ZERO) <= 0) {
+        if (limit != null && !InputValidator.isValidLimit(limit.toString())) {
             throw new BadRequestException("invalid limit");
         }
 
