@@ -136,7 +136,9 @@ bank accounts or import bank transactions.
 | Coverage reporting | JaCoCo |
 | Style checks | Checkstyle |
 | Static analysis | PMD |
-| Project management | Google Docs |
+| Project management | Google Docs and GitHub Issues |
+
+Google Docs project management: https://docs.google.com/spreadsheets/d/1hSaijh_RSOq7p_jne9tATMdXcETBgXiuha1RgJtv8hE/edit?usp=sharing
 
 The source tree uses the `com.collective404.budget` package. Application code,
 tests, quality-check configuration, and Postman assets are organized under
@@ -186,6 +188,12 @@ new name, limit, or both. Omitted category fields keep their existing values.
   name, limit, and remaining amount.
 - Repeating the same update returns **200 OK** with the same category
   information, provided no intervening purchases changed spending.
+- A budget ID that isn't a UUID returns **400 Bad Request**.
+- A missing or unknown API key returns **401 Unauthorized**.
+- A budget that belongs to another client returns **403 Forbidden**.
+- A budget ID that doesn't exist returns **404 Not Found**.
+- An unavailable datastore returns **500 Internal Server Error**.
+- An invalid name or limit returns **400 Bad Request**.
 - Failed validation or lookup does not save changes.
 
 The budget and category must already exist, normally through
@@ -224,11 +232,16 @@ purchase name, positive amount, and category in the request body.
 
 - The API key must identify a client, and the budget must belong to that
   client.
-- A missing or invalid API key returns **400 Bad Request**.
+- A missing or invalid API key returns **401 Unauthorized**.
 - The amount must be positive and have no more than two decimal places.
 - A matching category in the budget receives the purchase. If no category
   matches, the purchase is counted under Miscellaneous.
 - Success returns **201 Created** with the purchase ID, amount, and category.
+- An invalid amount or missing information returns **400 Bad Request**.
+- A budget ID that isn't a UUID returns **400 Bad Request**.
+- A budget that belongs to another client returns **403 Forbidden**.
+- A budget ID that doesn't exist returns **404 Not Found**.
+- An unavailable datastore returns **500 Internal Server Error**.
 - A budget must already exist, normally created by
   `POST /budget/category`. If validation or lookup fails, no purchase is
   added.
@@ -246,8 +259,8 @@ request body.
 - Success returns **200 OK** with the deleted purchase's ID, amount, and
   category, plus recalculated spent and remaining amounts for that category
   (or Miscellaneous).
-- A missing or invalid API key, or a missing or malformed budget or purchase
-  ID, returns **400 Bad Request**.
+- A missing or invalid API key returns **401 Unauthorized**.
+- A missing or malformed budget or purchase ID, returns **400 Bad Request**.
 - An unknown budget or purchase returns **404 Not Found** with a specific
   error message.
 - A budget that belongs to another client returns **403 Forbidden** with an
@@ -334,7 +347,7 @@ Notes on the setup:
   has to reach the same instance for reads and writes to stay consistent.
   One instance still handles many concurrent requests from many clients.
 - When the service is idle, Cloud Run scales it to zero. The first request
-  afterwards takes a few seconds while it starts up; no data is lost because
+  afterward takes a few seconds while it starts up; no data is lost because
   it lives in the bucket.
 - No secrets are stored in the repo or the deployment config. Clients
   authenticate with the `X-API-Key` header.
